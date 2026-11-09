@@ -1,0 +1,25 @@
+{
+  "scenario": "multi_agent_research_optimized",
+  "description": "The same workflow after the fix: one cycle, the summary is accepted, the task completes.",
+  "category": "negative",
+  "trace_file": "multi_agent_research_optimized.json",
+  "expected_findings": [],
+  "expected_insufficient_evidence": [],
+  "tolerated_rules": [],
+  "task_success": true,
+  "trace_complete": true,
+  "tokens": {
+    "input_tokens": 12100,
+    "output_tokens": 950,
+    "cached_input_tokens": 0,
+    "llm_requests": 4,
+    "tool_calls": 1
+  },
+  "cost": {
+    "currency": "USD",
+    "actual": 0.017364
+  },
+  "details": {
+    "pairs_with": "multi_agent_research_loop"
+  }
+}

@@ -1,0 +1,117 @@
+[
+  {
+    "scenario": "normal_success",
+    "category": "negative",
+    "description": "A short, efficient run: three model calls, two distinct tool calls, completion."
+  },
+  {
+    "scenario": "legit_transient_retry",
+    "category": "negative",
+    "description": "One timeout, a short wait, then success. A legitimate transient retry: nothing should be flagged."
+  },
+  {
+    "scenario": "identical_tool_failure",
+    "category": "positive",
+    "description": "The model calls the same tool with the same arguments five times and gets the same error every time (the error text carries a changing session number, which normalization removes)."
+  },
+  {
+    "scenario": "recursive_agent",
+    "category": "positive",
+    "description": "A planner agent invokes itself on the identical task five levels deep (four re-entries)."
+  },
+  {
+    "scenario": "multi_agent_delegation_loop",
+    "category": "positive",
+    "description": "A writer and a reviewer hand the same two tasks back and forth six times with the draft state unchanged."
+  },
+  {
+    "scenario": "repeated_document_retrieval",
+    "category": "positive",
+    "description": "One agent re-runs the same search four times; the same five documents come back each time."
+  },
+  {
+    "scenario": "repeated_document_retrieval_optimized",
+    "category": "negative",
+    "description": "The same task as repeated_document_retrieval after the fix: one search, then the answer."
+  },
+  {
+    "scenario": "repeated_summarization",
+    "category": "positive",
+    "description": "The same five unchanged documents are summarized three times with identical instructions."
+  },
+  {
+    "scenario": "context_inflation",
+    "category": "positive",
+    "description": "A 6,000-token attachment and every earlier reply are resent on each of eight calls while the task state never moves."
+  },
+  {
+    "scenario": "retry_multiplication",
+    "category": "positive",
+    "description": "The application retries 3x, the framework retries 3x inside each attempt, and the HTTP client retries 3x inside each of those: 27 transport attempts for one logical call. Only the last attempt succeeds."
+  },
+  {
+    "scenario": "structured_output_retry",
+    "category": "positive",
+    "description": "Five calls in a row fail the same schema check with the same invalid output; the error is never fed back."
+  },
+  {
+    "scenario": "missing_termination",
+    "category": "positive",
+    "description": "The task is marked complete, then the agent makes three more model calls and one repeated tool call."
+  },
+  {
+    "scenario": "long_running_progress",
+    "category": "negative",
+    "description": "Fourteen steps over two hours with growing context, but every step produces a new result and a new state. A repeated job_status poll returns a different result each time. Legitimate: nothing should be flagged."
+  },
+  {
+    "scenario": "multi_agent_research_loop",
+    "category": "positive",
+    "description": "Orchestrator re-delegates the same research and summarization tasks four times with no new requirement; identical search arguments, identical documents, unchanged state, growing context."
+  },
+  {
+    "scenario": "multi_agent_research_optimized",
+    "category": "negative",
+    "description": "The same workflow after the fix: one cycle, the summary is accepted, the task completes."
+  },
+  {
+    "scenario": "repeated_search_corpus_changed",
+    "category": "negative",
+    "description": "Identical search arguments three times, but each result set differs because the corpus was re-indexed. Legitimate repetition: nothing should be flagged."
+  },
+  {
+    "scenario": "blind_retry",
+    "category": "positive",
+    "description": "A retry wrapper repeats a call four times with identical arguments, a permanent validation error and no backoff."
+  },
+  {
+    "scenario": "self_correction_cycling",
+    "category": "positive",
+    "description": "Five self-correction rounds oscillate between two patches while the tests keep failing."
+  },
+  {
+    "scenario": "unproductive_planning",
+    "category": "positive",
+    "description": "The planner regenerates a plan five times; no tool runs and the task state is unchanged between plans."
+  },
+  {
+    "scenario": "hidden_sdk_retries",
+    "category": "positive",
+    "description": "Application spans show three model calls; the HTTP client made 8 requests underneath them (5 hidden retries)."
+  },
+  {
+    "scenario": "incomplete_trace_loop",
+    "category": "positive",
+    "description": "The same repeated search as above, but the root span was never exported (an incomplete or still-running trace). The finding must be provisional, never confirmed."
+  },
+  {
+    "scenario": "missing_usage_loop",
+    "category": "positive",
+    "description": "A repeated search where the instrumentation reports no token usage. The loop is still found; tokens and cost must be reported as unknown, not as zero."
+  },
+  {
+    "scenario": "context_inflation_no_segments",
+    "category": "insufficient",
+    "description": "Input tokens grow nine-fold with no progress, but no prompt segment data exists. Replay cannot be confirmed: the analyzer must say so instead of guessing."
+  }
+]

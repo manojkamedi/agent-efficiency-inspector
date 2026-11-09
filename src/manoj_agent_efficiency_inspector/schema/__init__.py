@@ -1,0 +1,55 @@
+"""Canonical schema: data models and JSON Schema validation."""
+
+from .findings import (
+    FINDING_STATUSES,
+    SEVERITIES,
+    STATUS_CONFIRMED,
+    STATUS_INSUFFICIENT,
+    STATUS_PROVISIONAL,
+    AvoidableSpan,
+    Evidence,
+    Finding,
+    Remediation,
+    escalate,
+    severity_rank,
+)
+from .models import (
+    COMPLETION_STATUSES,
+    OPERATION_TYPES,
+    RETRY_LAYERS,
+    SCHEMA_VERSION,
+    SEGMENT_KINDS,
+    STATUSES,
+    TOOL_LIKE_TYPES,
+    CanonicalEvent,
+    EventType,
+    PromptSegment,
+)
+from .validation import EventValidator, SchemaValidator, load_schema
+
+__all__ = [
+    "COMPLETION_STATUSES",
+    "FINDING_STATUSES",
+    "OPERATION_TYPES",
+    "RETRY_LAYERS",
+    "SCHEMA_VERSION",
+    "SEGMENT_KINDS",
+    "SEVERITIES",
+    "STATUSES",
+    "STATUS_CONFIRMED",
+    "STATUS_INSUFFICIENT",
+    "STATUS_PROVISIONAL",
+    "TOOL_LIKE_TYPES",
+    "AvoidableSpan",
+    "CanonicalEvent",
+    "Evidence",
+    "EventType",
+    "EventValidator",
+    "Finding",
+    "PromptSegment",
+    "Remediation",
+    "SchemaValidator",
+    "escalate",
+    "load_schema",
+    "severity_rank",
+]

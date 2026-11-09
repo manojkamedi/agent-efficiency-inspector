@@ -1,0 +1,1799 @@
+{
+  "report_schema_version": "1.0",
+  "tool": {
+    "name": "manoj-agent-efficiency-inspector",
+    "version": "0.1.0",
+    "deterministic": true,
+    "llm_used": false
+  },
+  "generated_at": "2026-11-09T00:00:00Z",
+  "source": {
+    "path": "examples\\multi_agent_research_loop.json",
+    "adapter": "canonical"
+  },
+  "execution_overview": {
+    "workflow_id": "research-workflow",
+    "trace_id": "trace-research-loop-001",
+    "session_ids": [],
+    "frameworks": [
+      "custom-python"
+    ],
+    "agent_names": [
+      "orchestrator",
+      "research",
+      "summarizer"
+    ],
+    "model_providers": [
+      "example_provider"
+    ],
+    "models": [
+      "example-large",
+      "example-small"
+    ],
+    "started_at": "2026-01-15T10:00:00Z",
+    "ended_at": "2026-01-15T10:00:24.900000Z",
+    "duration_ms": 24900.0,
+    "llm_requests": 16,
+    "tool_calls": 4,
+    "spans": 41,
+    "trace_complete": true,
+    "completeness": {
+      "complete": true,
+      "has_root": true,
+      "orphan_spans": 0,
+      "termination_observed": true,
+      "reasons": []
+    },
+    "mode": "final"
+  },
+  "summary": {
+    "findings": 5,
+    "insufficient_evidence": 0,
+    "by_severity": {
+      "high": 2,
+      "medium": 3
+    },
+    "highest_severity": "high"
+  },
+  "findings": [
+    {
+      "finding_id": "AEI-006-5012647869",
+      "rule_id": "AEI-006",
+      "name": "Multi-agent ping-pong",
+      "severity": "high",
+      "confidence": 0.9,
+      "confidence_label": "high",
+      "status": "confirmed",
+      "trace_id": "trace-research-loop-001",
+      "summary": "'orchestrator' re-delegated the same task to 'summarizer' 4 times without progress",
+      "span_ids": [
+        "del007",
+        "run008",
+        "del017",
+        "run018",
+        "del027",
+        "run028",
+        "del037",
+        "run038"
+      ],
+      "attempt_count": 4,
+      "evidence": [
+        {
+          "kind": "delegations",
+          "detail": "'orchestrator' delegated task a1762d6b to 'summarizer' 4 times",
+          "span_ids": [
+            "del007",
+            "del017",
+            "del027",
+            "del037"
+          ]
+        },
+        {
+          "kind": "progress",
+          "detail": "3 of 3 repeat(s) produced no meaningful state transition"
+        }
+      ],
+      "root_cause": "The orchestration layer in 'orchestrator' judges each result from 'summarizer' incomplete and delegates again with the same task and no new requirement, and nothing records what 'summarizer' already returned.",
+      "responsible_component": "orchestrator: orchestration / delegation loop",
+      "confidence_factors": [
+        {
+          "factor": "base",
+          "delta": 0.5,
+          "note": "rule baseline"
+        },
+        {
+          "factor": "identical_task",
+          "delta": 0.2,
+          "note": "task fingerprint a1762d6b identical on every delegation"
+        },
+        {
+          "factor": "no_progress",
+          "delta": 0.15,
+          "note": "no state transition in any repeated cycle"
+        },
+        {
+          "factor": "repeats",
+          "delta": 0.05,
+          "note": "repeats beyond the minimum"
+        }
+      ],
+      "metrics": {
+        "parent_agent": "orchestrator",
+        "child_agent": "summarizer",
+        "task_fingerprint": "a1762d6bc5e25f23",
+        "delegation_cycles": 4,
+        "repeated_cycles": 3
+      },
+      "baseline_assumption": "Baseline: the delegation runs once; each repeat with an identical task and no progress is avoidable (its whole subtree).",
+      "false_positive_considerations": [
+        "Re-delegating the same task is legitimate when requirements change; a new task fingerprint is treated as new work.",
+        "If the external corpus changed between cycles, new results appear as state transitions and the repeat is not flagged.",
+        "Without progress telemetry (state or result fingerprints) the rule still flags identical repeated delegations, at lower confidence."
+      ],
+      "missing_telemetry": [],
+      "remediation": [
+        {
+          "title": "Make delegation state-aware and idempotent",
+          "description": "Record each (agent, task hash) the orchestrator has already delegated and the result it got. Before delegating again, require that the task has changed or the previous result was rejected for a stated reason. Otherwise reuse the stored result or stop with a clear reason.",
+          "example_code": "import hashlib\n\nclass Delegations:\n    def __init__(self, max_repeats=1):\n        self.done = {}\n        self.max_repeats = max_repeats\n\n    def delegate(self, agent, task, requirements, run):\n        key = (agent, hashlib.sha256((task + '|' + requirements).encode()).hexdigest())\n        entry = self.done.setdefault(key, {'count': 0, 'result': None})\n        if entry['count'] >= self.max_repeats:\n            return entry['result']  # same task, same requirements: reuse, do not re-run\n        entry['count'] += 1\n        entry['result'] = run(agent, task, requirements)\n        return entry['result']\n",
+          "expected_impact": "Removes 3 repeated delegation cycle(s) from 'orchestrator' to 'summarizer', including the retrieval, processing and replayed context inside each.",
+          "validation_steps": [
+            "Replay the workflow and confirm each (agent, task) pair is delegated once unless requirements change.",
+            "Confirm that adding a genuinely new requirement still triggers a fresh delegation.",
+            "Re-run manoj-inspector analyze and confirm AEI-006 no longer appears."
+          ]
+        }
+      ],
+      "tokens": {
+        "observed_in_scope": {
+          "input_tokens": 19200,
+          "output_tokens": 2400
+        },
+        "estimated_avoidable": {
+          "input_tokens": 14400,
+          "output_tokens": 1800
+        },
+        "usage_complete": true
+      },
+      "cost": {
+        "estimated_avoidable": 0.00432,
+        "currency": "USD",
+        "complete": true
+      },
+      "avoidable_spans": [
+        {
+          "span_id": "llm019",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "repeated delegation of an identical task with no progress"
+        },
+        {
+          "span_id": "llm029",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "repeated delegation of an identical task with no progress"
+        },
+        {
+          "span_id": "llm039",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "repeated delegation of an identical task with no progress"
+        }
+      ],
+      "span_ids_total": 8
+    },
+    {
+      "finding_id": "AEI-006-e7e93e7012",
+      "rule_id": "AEI-006",
+      "name": "Multi-agent ping-pong",
+      "severity": "high",
+      "confidence": 0.9,
+      "confidence_label": "high",
+      "status": "confirmed",
+      "trace_id": "trace-research-loop-001",
+      "summary": "'orchestrator' re-delegated the same task to 'research' 4 times without progress",
+      "span_ids": [
+        "del003",
+        "run004",
+        "del013",
+        "run014",
+        "del023",
+        "run024",
+        "del033",
+        "run034"
+      ],
+      "attempt_count": 4,
+      "evidence": [
+        {
+          "kind": "delegations",
+          "detail": "'orchestrator' delegated task 03316ac3 to 'research' 4 times",
+          "span_ids": [
+            "del003",
+            "del013",
+            "del023",
+            "del033"
+          ]
+        },
+        {
+          "kind": "progress",
+          "detail": "3 of 3 repeat(s) produced no meaningful state transition"
+        }
+      ],
+      "root_cause": "The orchestration layer in 'orchestrator' judges each result from 'research' incomplete and delegates again with the same task and no new requirement, and nothing records what 'research' already returned.",
+      "responsible_component": "orchestrator: orchestration / delegation loop",
+      "confidence_factors": [
+        {
+          "factor": "base",
+          "delta": 0.5,
+          "note": "rule baseline"
+        },
+        {
+          "factor": "identical_task",
+          "delta": 0.2,
+          "note": "task fingerprint 03316ac3 identical on every delegation"
+        },
+        {
+          "factor": "no_progress",
+          "delta": 0.15,
+          "note": "no state transition in any repeated cycle"
+        },
+        {
+          "factor": "repeats",
+          "delta": 0.05,
+          "note": "repeats beyond the minimum"
+        }
+      ],
+      "metrics": {
+        "parent_agent": "orchestrator",
+        "child_agent": "research",
+        "task_fingerprint": "03316ac36d3b8cbd",
+        "delegation_cycles": 4,
+        "repeated_cycles": 3
+      },
+      "baseline_assumption": "Baseline: the delegation runs once; each repeat with an identical task and no progress is avoidable (its whole subtree).",
+      "false_positive_considerations": [
+        "Re-delegating the same task is legitimate when requirements change; a new task fingerprint is treated as new work.",
+        "If the external corpus changed between cycles, new results appear as state transitions and the repeat is not flagged.",
+        "Without progress telemetry (state or result fingerprints) the rule still flags identical repeated delegations, at lower confidence."
+      ],
+      "missing_telemetry": [],
+      "remediation": [
+        {
+          "title": "Make delegation state-aware and idempotent",
+          "description": "Record each (agent, task hash) the orchestrator has already delegated and the result it got. Before delegating again, require that the task has changed or the previous result was rejected for a stated reason. Otherwise reuse the stored result or stop with a clear reason.",
+          "example_code": "import hashlib\n\nclass Delegations:\n    def __init__(self, max_repeats=1):\n        self.done = {}\n        self.max_repeats = max_repeats\n\n    def delegate(self, agent, task, requirements, run):\n        key = (agent, hashlib.sha256((task + '|' + requirements).encode()).hexdigest())\n        entry = self.done.setdefault(key, {'count': 0, 'result': None})\n        if entry['count'] >= self.max_repeats:\n            return entry['result']  # same task, same requirements: reuse, do not re-run\n        entry['count'] += 1\n        entry['result'] = run(agent, task, requirements)\n        return entry['result']\n",
+          "expected_impact": "Removes 3 repeated delegation cycle(s) from 'orchestrator' to 'research', including the retrieval, processing and replayed context inside each.",
+          "validation_steps": [
+            "Replay the workflow and confirm each (agent, task) pair is delegated once unless requirements change.",
+            "Confirm that adding a genuinely new requirement still triggers a fresh delegation.",
+            "Re-run manoj-inspector analyze and confirm AEI-006 no longer appears."
+          ]
+        }
+      ],
+      "tokens": {
+        "observed_in_scope": {
+          "input_tokens": 2000,
+          "output_tokens": 320
+        },
+        "estimated_avoidable": {
+          "input_tokens": 1500,
+          "output_tokens": 240
+        },
+        "usage_complete": true
+      },
+      "cost": {
+        "estimated_avoidable": 0.000492,
+        "currency": "USD",
+        "complete": true
+      },
+      "avoidable_spans": [
+        {
+          "span_id": "llm015",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "repeated delegation of an identical task with no progress"
+        },
+        {
+          "span_id": "llm025",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "repeated delegation of an identical task with no progress"
+        },
+        {
+          "span_id": "llm035",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "repeated delegation of an identical task with no progress"
+        }
+      ],
+      "span_ids_total": 8
+    },
+    {
+      "finding_id": "AEI-003-5343e31fec",
+      "rule_id": "AEI-003",
+      "name": "Tool-call cycling",
+      "severity": "medium",
+      "confidence": 0.99,
+      "confidence_label": "high",
+      "status": "confirmed",
+      "trace_id": "trace-research-loop-001",
+      "summary": "'search_docs' repeated 3 time(s) with identical arguments and an unchanged outcome",
+      "span_ids": [
+        "tool006",
+        "tool016",
+        "tool026",
+        "tool036"
+      ],
+      "attempt_count": 4,
+      "evidence": [
+        {
+          "kind": "repeats",
+          "detail": "'search_docs' called 4 times with identical argument fingerprint d9572abe",
+          "span_ids": [
+            "tool006",
+            "tool016",
+            "tool026",
+            "tool036"
+          ]
+        },
+        {
+          "kind": "outcome",
+          "detail": "3 duplicate call(s) repeated an outcome already seen (same result fingerprint eea10611)",
+          "span_ids": [
+            "tool016",
+            "tool026",
+            "tool036"
+          ]
+        },
+        {
+          "kind": "corpus",
+          "detail": "corpus fingerprint 2b8228ff unchanged across calls"
+        },
+        {
+          "kind": "progress",
+          "detail": "0 meaningful state transition(s) between the first and last call"
+        }
+      ],
+      "root_cause": "research keeps invoking 'search_docs' with the same arguments and nothing in the task state tells it the answer it already has is final, so each call re-does work whose result it already holds.",
+      "responsible_component": "research: calls to search_docs",
+      "confidence_factors": [
+        {
+          "factor": "base",
+          "delta": 0.5,
+          "note": "rule baseline"
+        },
+        {
+          "factor": "identical_outcome",
+          "delta": 0.25,
+          "note": "every duplicate returned an identical outcome"
+        },
+        {
+          "factor": "corpus_unchanged",
+          "delta": 0.1,
+          "note": "corpus fingerprint present and unchanged"
+        },
+        {
+          "factor": "no_progress",
+          "delta": 0.1,
+          "note": "no state transition between first and last call"
+        },
+        {
+          "factor": "repeats",
+          "delta": 0.05,
+          "note": "duplicates beyond the minimum"
+        }
+      ],
+      "metrics": {
+        "tool": "search_docs",
+        "occurrences": 4,
+        "duplicate_calls": 3,
+        "duplicate_tool_call_ratio": 0.75,
+        "result_tokens_per_call": 4500,
+        "freshness_window_seconds": null
+      },
+      "baseline_assumption": "Baseline: the first call with each distinct outcome runs once; duplicates and the LLM calls that re-issued them are avoidable.",
+      "false_positive_considerations": [
+        "Polling a tool (job status, queue depth) legitimately repeats identical arguments. Add the tool to ignore_tools or set a freshness window.",
+        "If results differ from call to call (changing corpus, live data), the group is recorded as legitimate, not flagged.",
+        "Cached tool results that the framework replays will look like duplicates if instrumentation still emits a span."
+      ],
+      "missing_telemetry": [],
+      "remediation": [
+        {
+          "title": "Memoize 'search_docs' results within a task",
+          "description": "Key a per-task cache on the tool name and canonical arguments. When the same call arrives again, return the stored result and tell the model explicitly that nothing changed, so it stops looping.",
+          "example_code": "import json\n\nclass ToolCache:\n    def __init__(self):\n        self._results = {}\n\n    def run(self, name, args, fn):\n        key = (name, json.dumps(args, sort_keys=True))\n        if key in self._results:\n            return {\"result\": self._results[key], \"note\": \"Unchanged since your last identical call. Use it or change the query.\"}\n        self._results[key] = fn(**args)\n        return {\"result\": self._results[key]}\n",
+          "expected_impact": "Removes 3 duplicate call(s) and the model calls that re-issued them.",
+          "validation_steps": [
+            "Replay the task and confirm the tool runs once per distinct argument set.",
+            "If the data can legitimately change, add a TTL and set freshness_windows for this tool in the config."
+          ]
+        }
+      ],
+      "tokens": {
+        "observed_in_scope": {
+          "input_tokens": 0,
+          "output_tokens": 0
+        },
+        "estimated_avoidable": {
+          "input_tokens": 1500,
+          "output_tokens": 240
+        },
+        "usage_complete": true
+      },
+      "cost": {
+        "estimated_avoidable": 0.000492,
+        "currency": "USD",
+        "complete": true
+      },
+      "avoidable_spans": [
+        {
+          "span_id": "tool016",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "duplicate tool call with an already-seen outcome"
+        },
+        {
+          "span_id": "tool026",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "duplicate tool call with an already-seen outcome"
+        },
+        {
+          "span_id": "tool036",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "duplicate tool call with an already-seen outcome"
+        },
+        {
+          "span_id": "llm015",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "LLM call that re-issued a duplicate tool call"
+        },
+        {
+          "span_id": "llm025",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "LLM call that re-issued a duplicate tool call"
+        },
+        {
+          "span_id": "llm035",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "LLM call that re-issued a duplicate tool call"
+        }
+      ],
+      "span_ids_total": 4
+    },
+    {
+      "finding_id": "AEI-004-f96a0f27ba",
+      "rule_id": "AEI-004",
+      "name": "Context replay",
+      "severity": "medium",
+      "confidence": 0.99,
+      "confidence_label": "high",
+      "status": "confirmed",
+      "trace_id": "trace-research-loop-001",
+      "summary": "'orchestrator' resends 78,300 replayed input tokens across 8 calls",
+      "span_ids": [
+        "llm020",
+        "llm022",
+        "llm030",
+        "llm032",
+        "llm040"
+      ],
+      "attempt_count": 8,
+      "evidence": [
+        {
+          "kind": "replay_ratio",
+          "detail": "78,300 of 92,000 input tokens (85%) in 8 call(s) are replayed document, tool-result or agent-output segments",
+          "span_ids": [
+            "llm002",
+            "llm010",
+            "llm012",
+            "llm020",
+            "llm022",
+            "llm030",
+            "llm032",
+            "llm040"
+          ]
+        },
+        {
+          "kind": "intra_prompt_duplicates",
+          "detail": "5 call(s) carry the same segment more than once in one prompt (40,500 duplicate tokens)",
+          "span_ids": [
+            "llm020",
+            "llm022",
+            "llm030",
+            "llm032",
+            "llm040"
+          ]
+        },
+        {
+          "kind": "context_growth",
+          "detail": "input tokens grew 31.9x from the first to the last call"
+        },
+        {
+          "kind": "progress",
+          "detail": "Progress Efficiency 0.06 (meaningful transitions per LLM call)"
+        }
+      ],
+      "root_cause": "'orchestrator' appends every earlier document, reply and result to its next prompt without removing content it already holds, so prompts grow and identical segments are paid for repeatedly.",
+      "responsible_component": "orchestrator: prompt/context assembly",
+      "confidence_factors": [
+        {
+          "factor": "base",
+          "delta": 0.5,
+          "note": "rule baseline"
+        },
+        {
+          "factor": "duplicates_in_prompt",
+          "delta": 0.3,
+          "note": "identical segments appear more than once inside the same prompt"
+        },
+        {
+          "factor": "flagged_calls",
+          "delta": 0.15,
+          "note": "flagged calls beyond the minimum"
+        },
+        {
+          "factor": "low_progress",
+          "delta": 0.1,
+          "note": "Progress Efficiency 0.06"
+        }
+      ],
+      "metrics": {
+        "agent": "orchestrator",
+        "calls_analyzed": 8,
+        "flagged_calls": 5,
+        "token_replay_ratio": 0.8511,
+        "intra_duplicate_tokens": 40500,
+        "cross_call_replay_tokens": 37800,
+        "context_growth_ratio": 31.857,
+        "segment_coverage": 1.0
+      },
+      "baseline_assumption": "Baseline: each distinct segment appears once per prompt. Only duplicates inside a single prompt are counted as avoidable; cross-call replay is reported as an estimate, not as avoidable spend.",
+      "false_positive_considerations": [
+        "Conversation history legitimately grows. Cross-call replay is flagged only when progress is also low.",
+        "Only replay-eligible segment kinds count; resending the system prompt is expected for stateless APIs.",
+        "Avoidable tokens are estimated only from duplicates inside a single prompt, which are unambiguous. Cross-call replay is reported as a repeated-context estimate, not as avoidable spend."
+      ],
+      "missing_telemetry": [],
+      "remediation": [
+        {
+          "title": "Deduplicate context before every call",
+          "description": "Build 'orchestrator' prompts from a set of content hashes. Include each document once, replace superseded results with their summary, and keep a short list of document ids already covered.",
+          "example_code": "import hashlib\n\ndef build_context(items):\n    seen, out = set(), []\n    for item in items:  # item: {'kind': ..., 'text': ...}\n        digest = hashlib.sha256(item['text'].encode()).hexdigest()\n        if item['kind'] in ('document', 'tool_result') and digest in seen:\n            continue  # already in this prompt\n        seen.add(digest)\n        out.append(item)\n    return out\n",
+          "expected_impact": "Removes about 40500 duplicate input tokens in this trace and flattens context growth.",
+          "validation_steps": [
+            "Log segment fingerprints per call and confirm none repeats inside a prompt.",
+            "Re-run manoj-inspector analyze and confirm the Token Replay Ratio drops."
+          ]
+        }
+      ],
+      "tokens": {
+        "observed_in_scope": {
+          "input_tokens": 79100,
+          "output_tokens": 660
+        },
+        "estimated_avoidable": {
+          "input_tokens": 40500,
+          "output_tokens": 0
+        },
+        "usage_complete": true
+      },
+      "cost": {
+        "estimated_avoidable": 0.07842427,
+        "currency": "USD",
+        "complete": true
+      },
+      "repeated_input_tokens_estimate": 78300,
+      "avoidable_spans": [
+        {
+          "span_id": "llm020",
+          "fraction": 0.3913,
+          "scope": "input",
+          "basis": "duplicate segments inside one prompt"
+        },
+        {
+          "span_id": "llm022",
+          "fraction": 0.3913,
+          "scope": "input",
+          "basis": "duplicate segments inside one prompt"
+        },
+        {
+          "span_id": "llm030",
+          "fraction": 0.5325,
+          "scope": "input",
+          "basis": "duplicate segments inside one prompt"
+        },
+        {
+          "span_id": "llm032",
+          "fraction": 0.5325,
+          "scope": "input",
+          "basis": "duplicate segments inside one prompt"
+        },
+        {
+          "span_id": "llm040",
+          "fraction": 0.6054,
+          "scope": "input",
+          "basis": "duplicate segments inside one prompt"
+        }
+      ],
+      "span_ids_total": 5
+    },
+    {
+      "finding_id": "AEI-011-2edc750ade",
+      "rule_id": "AEI-011",
+      "name": "Tool-result amplification",
+      "severity": "medium",
+      "confidence": 0.99,
+      "confidence_label": "high",
+      "status": "confirmed",
+      "trace_id": "trace-research-loop-001",
+      "summary": "'summarize' ran 4 times over the same 5 unchanged source(s)",
+      "span_ids": [
+        "llm009",
+        "llm019",
+        "llm029",
+        "llm039"
+      ],
+      "attempt_count": 4,
+      "evidence": [
+        {
+          "kind": "repeated_processing",
+          "detail": "4 'summarize' calls consumed an identical source set (5 fingerprints)",
+          "span_ids": [
+            "llm009",
+            "llm019",
+            "llm029",
+            "llm039"
+          ]
+        },
+        {
+          "kind": "source_size",
+          "detail": "source material is about 4500 tokens per call"
+        },
+        {
+          "kind": "instructions",
+          "detail": "instruction signature identical across calls"
+        }
+      ],
+      "root_cause": "summarizer re-runs 'summarize' on source material that has not changed, because its caller re-delegates without checking whether the processed result already exists.",
+      "responsible_component": "summarizer: summarize step",
+      "confidence_factors": [
+        {
+          "factor": "base",
+          "delta": 0.55,
+          "note": "rule baseline"
+        },
+        {
+          "factor": "identical_sources",
+          "delta": 0.2,
+          "note": "all calls consumed the same 5 source fingerprint(s)"
+        },
+        {
+          "factor": "identical_instructions",
+          "delta": 0.1,
+          "note": "instruction signature identical"
+        },
+        {
+          "factor": "no_progress",
+          "delta": 0.1,
+          "note": "no state transition between runs"
+        },
+        {
+          "factor": "repeats",
+          "delta": 0.1,
+          "note": "runs beyond the minimum"
+        }
+      ],
+      "metrics": {
+        "purpose": "summarize",
+        "processing_calls": 4,
+        "repeated_calls": 3,
+        "source_fingerprints": 5,
+        "source_tokens": 4500
+      },
+      "baseline_assumption": "Baseline: each distinct (source set, instructions) pair is processed once; later identical runs are avoidable.",
+      "false_positive_considerations": [
+        "The same source processed with different instructions (summarize for two audiences) is legitimate; the instruction signature separates these when prompt segments are available.",
+        "Only exact source-set duplicates are detected. Overlapping but different sets are not flagged."
+      ],
+      "missing_telemetry": [],
+      "remediation": [
+        {
+          "title": "Cache 'summarize' output by source fingerprint",
+          "description": "Hash the source documents and the instructions together. If the hash was processed before in this task, reuse the stored output instead of calling the model again.",
+          "example_code": "import hashlib, json\n\n_processed = {}\n\ndef process_once(kind, documents, instructions, llm):\n    key = hashlib.sha256(json.dumps([kind, sorted(documents), instructions]).encode()).hexdigest()\n    if key not in _processed:\n        _processed[key] = llm(kind, documents, instructions)\n    return _processed[key]\n",
+          "expected_impact": "Removes 3 repeated 'summarize' call(s) over unchanged content.",
+          "validation_steps": [
+            "Replay the workload and confirm each distinct source set is processed once.",
+            "Confirm a changed document still triggers reprocessing."
+          ]
+        }
+      ],
+      "tokens": {
+        "observed_in_scope": {
+          "input_tokens": 19200,
+          "output_tokens": 2400
+        },
+        "estimated_avoidable": {
+          "input_tokens": 14400,
+          "output_tokens": 1800
+        },
+        "usage_complete": true
+      },
+      "cost": {
+        "estimated_avoidable": 0.00432,
+        "currency": "USD",
+        "complete": true
+      },
+      "repeated_input_tokens_estimate": 14400,
+      "avoidable_spans": [
+        {
+          "span_id": "llm019",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "reprocessing of an unchanged source set"
+        },
+        {
+          "span_id": "llm029",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "reprocessing of an unchanged source set"
+        },
+        {
+          "span_id": "llm039",
+          "fraction": 1.0,
+          "scope": "all",
+          "basis": "reprocessing of an unchanged source set"
+        }
+      ],
+      "span_ids_total": 4
+    }
+  ],
+  "token_consumption": {
+    "input_tokens": 113200,
+    "output_tokens": 3800,
+    "cached_input_tokens": 4200,
+    "cache_write_input_tokens": 0,
+    "reasoning_tokens": null,
+    "llm_requests": 16,
+    "usage_complete": true,
+    "calls_missing_input_usage": 0,
+    "calls_missing_output_usage": 0,
+    "repeated_context_estimate_tokens": 78300,
+    "suspected_inefficient_tokens": {
+      "input_tokens": 100300,
+      "output_tokens": 3380,
+      "spans": 13
+    },
+    "estimated_avoidable_tokens": {
+      "input_tokens": 56400,
+      "output_tokens": 2040,
+      "total_tokens": 58440,
+      "complete": true
+    },
+    "tiers": {
+      "observed": "tokens reported by the provider, counted once (leaf-most usage-bearing spans)",
+      "detected_duplicate_context": "repeated_context_estimate_tokens: replayed segments, needs prompt segment data",
+      "suspected_inefficient": "all tokens in spans implicated by a finding (an upper bound, not a saving)",
+      "estimated_avoidable": "tokens a leaner run would not have spent, against each finding's stated baseline"
+    },
+    "by_model": {
+      "example_provider/example-large": {
+        "input_tokens": 92000,
+        "output_tokens": 1080,
+        "cached_input_tokens": 4200,
+        "cache_write_input_tokens": 0,
+        "reasoning_tokens": null,
+        "llm_requests": 8,
+        "calls_missing_input_usage": 0,
+        "calls_missing_output_usage": 0,
+        "usage_complete": true
+      },
+      "example_provider/example-small": {
+        "input_tokens": 21200,
+        "output_tokens": 2720,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "reasoning_tokens": null,
+        "llm_requests": 8,
+        "calls_missing_input_usage": 0,
+        "calls_missing_output_usage": 0,
+        "usage_complete": true
+      }
+    },
+    "by_agent": {
+      "orchestrator": {
+        "input_tokens": 92000,
+        "output_tokens": 1080,
+        "cached_input_tokens": 4200,
+        "cache_write_input_tokens": 0,
+        "reasoning_tokens": null,
+        "llm_requests": 8,
+        "calls_missing_input_usage": 0,
+        "calls_missing_output_usage": 0,
+        "usage_complete": true
+      },
+      "research": {
+        "input_tokens": 2000,
+        "output_tokens": 320,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "reasoning_tokens": null,
+        "llm_requests": 4,
+        "calls_missing_input_usage": 0,
+        "calls_missing_output_usage": 0,
+        "usage_complete": true
+      },
+      "summarizer": {
+        "input_tokens": 19200,
+        "output_tokens": 2400,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "reasoning_tokens": null,
+        "llm_requests": 4,
+        "calls_missing_input_usage": 0,
+        "calls_missing_output_usage": 0,
+        "usage_complete": true
+      }
+    }
+  },
+  "financial_impact": {
+    "currency": "USD",
+    "actual_cost": 0.192756,
+    "estimated_avoidable_cost": 0.08323627,
+    "cost_complete": true,
+    "avoidable_cost_complete": true,
+    "by_model": {
+      "example_provider/example-large": 0.18634,
+      "example_provider/example-small": 0.006416
+    },
+    "unpriced_models": [],
+    "pricing": {
+      "available": true,
+      "version": "benchmark-illustrative-1",
+      "source": "illustrative benchmark rates shipped with the repository",
+      "models": [
+        "example_provider/example-large",
+        "example_provider/example-small"
+      ]
+    },
+    "baseline": {
+      "kind": "modeled",
+      "description": "Modeled baseline: the same workflow with each avoidable span removed. Each finding states its own baseline assumption. No measured optimized run was supplied."
+    },
+    "assumptions": [
+      "Reasoning tokens are treated as part of output tokens and are not billed twice.",
+      "Cached and cache-write tokens are subsets of input tokens; the uncached remainder is billed at the input rate.",
+      "Avoidable cost applies each finding's avoidable fraction to the span's actual cost."
+    ],
+    "note": null
+  },
+  "metrics": {
+    "RAR": {
+      "value": 1.0,
+      "available": true,
+      "definition": "Retry Amplification Ratio = underlying attempts / unique logical operations",
+      "inputs": {
+        "underlying_attempts": 20,
+        "unique_logical_operations": 20
+      }
+    },
+    "CGR": {
+      "value": 31.8571,
+      "available": true,
+      "definition": "Context Growth Ratio = current input tokens / baseline input tokens (first call), per agent",
+      "inputs": {
+        "by_agent": {
+          "orchestrator": {
+            "baseline_input_tokens": 700,
+            "current_input_tokens": 22300,
+            "peak_input_tokens": 22300,
+            "calls": 8,
+            "ratio": 31.857
+          }
+        },
+        "baseline": "first LLM call of each agent run (largest run per agent shown)"
+      }
+    },
+    "DTCR": {
+      "value": 0.75,
+      "available": true,
+      "definition": "Duplicate Tool-Call Ratio = repeated equivalent tool calls / total tool calls",
+      "inputs": {
+        "repeated_calls": 3,
+        "tool_calls_with_fingerprint": 4,
+        "total_tool_calls": 4
+      }
+    },
+    "ERR": {
+      "value": null,
+      "available": false,
+      "definition": "Error Recurrence Ratio = repeated error signatures / total error events",
+      "inputs": {
+        "error_events": 1
+      },
+      "reason": "error events carry no signature or type"
+    },
+    "TRR": {
+      "value": 0.6917,
+      "available": true,
+      "definition": "Token Replay Ratio = estimated repeated input tokens / total input tokens (needs prompt segments)",
+      "inputs": {
+        "estimated_repeated_input_tokens": 78300,
+        "input_tokens_in_scope": 113200,
+        "llm_calls_with_segments": 16,
+        "llm_calls_total": 16,
+        "segment_coverage": 1.0,
+        "note": "only replayed document, tool-result and agent-output segments count; static prompt parts are excluded"
+      }
+    },
+    "PE": {
+      "value": 0.0625,
+      "available": true,
+      "definition": "Progress Efficiency = meaningful state transitions / LLM calls",
+      "inputs": {
+        "meaningful_transitions": 1,
+        "llm_calls": 16,
+        "transition_kinds": {
+          "novel_result": 1
+        }
+      }
+    },
+    "CA": {
+      "value": 1.76,
+      "available": true,
+      "definition": "Cost Amplification = actual execution cost / documented baseline execution cost",
+      "inputs": {
+        "actual_cost": 0.192756,
+        "baseline_cost": 0.1095197325499163,
+        "baseline": "modeled baseline = actual cost minus estimated avoidable cost (see each finding's baseline assumption)"
+      }
+    }
+  },
+  "delegation": [
+    {
+      "parent_agent": "orchestrator",
+      "child_agent": "research",
+      "task_fingerprint": "03316ac36d3b8cbd",
+      "count": 4
+    },
+    {
+      "parent_agent": "orchestrator",
+      "child_agent": "summarizer",
+      "task_fingerprint": "a1762d6bc5e25f23",
+      "count": 4
+    }
+  ],
+  "remediation": [
+    {
+      "finding_id": "AEI-006-5012647869",
+      "rule_id": "AEI-006",
+      "root_cause": "The orchestration layer in 'orchestrator' judges each result from 'summarizer' incomplete and delegates again with the same task and no new requirement, and nothing records what 'summarizer' already returned.",
+      "responsible_component": "orchestrator: orchestration / delegation loop",
+      "recommended_fix": [
+        {
+          "title": "Make delegation state-aware and idempotent",
+          "description": "Record each (agent, task hash) the orchestrator has already delegated and the result it got. Before delegating again, require that the task has changed or the previous result was rejected for a stated reason. Otherwise reuse the stored result or stop with a clear reason."
+        }
+      ],
+      "example_code": [
+        "import hashlib\n\nclass Delegations:\n    def __init__(self, max_repeats=1):\n        self.done = {}\n        self.max_repeats = max_repeats\n\n    def delegate(self, agent, task, requirements, run):\n        key = (agent, hashlib.sha256((task + '|' + requirements).encode()).hexdigest())\n        entry = self.done.setdefault(key, {'count': 0, 'result': None})\n        if entry['count'] >= self.max_repeats:\n            return entry['result']  # same task, same requirements: reuse, do not re-run\n        entry['count'] += 1\n        entry['result'] = run(agent, task, requirements)\n        return entry['result']\n"
+      ],
+      "expected_impact": [
+        "Removes 3 repeated delegation cycle(s) from 'orchestrator' to 'summarizer', including the retrieval, processing and replayed context inside each."
+      ],
+      "validation_steps": [
+        "Replay the workflow and confirm each (agent, task) pair is delegated once unless requirements change.",
+        "Confirm that adding a genuinely new requirement still triggers a fresh delegation.",
+        "Re-run manoj-inspector analyze and confirm AEI-006 no longer appears."
+      ]
+    },
+    {
+      "finding_id": "AEI-006-e7e93e7012",
+      "rule_id": "AEI-006",
+      "root_cause": "The orchestration layer in 'orchestrator' judges each result from 'research' incomplete and delegates again with the same task and no new requirement, and nothing records what 'research' already returned.",
+      "responsible_component": "orchestrator: orchestration / delegation loop",
+      "recommended_fix": [
+        {
+          "title": "Make delegation state-aware and idempotent",
+          "description": "Record each (agent, task hash) the orchestrator has already delegated and the result it got. Before delegating again, require that the task has changed or the previous result was rejected for a stated reason. Otherwise reuse the stored result or stop with a clear reason."
+        }
+      ],
+      "example_code": [
+        "import hashlib\n\nclass Delegations:\n    def __init__(self, max_repeats=1):\n        self.done = {}\n        self.max_repeats = max_repeats\n\n    def delegate(self, agent, task, requirements, run):\n        key = (agent, hashlib.sha256((task + '|' + requirements).encode()).hexdigest())\n        entry = self.done.setdefault(key, {'count': 0, 'result': None})\n        if entry['count'] >= self.max_repeats:\n            return entry['result']  # same task, same requirements: reuse, do not re-run\n        entry['count'] += 1\n        entry['result'] = run(agent, task, requirements)\n        return entry['result']\n"
+      ],
+      "expected_impact": [
+        "Removes 3 repeated delegation cycle(s) from 'orchestrator' to 'research', including the retrieval, processing and replayed context inside each."
+      ],
+      "validation_steps": [
+        "Replay the workflow and confirm each (agent, task) pair is delegated once unless requirements change.",
+        "Confirm that adding a genuinely new requirement still triggers a fresh delegation.",
+        "Re-run manoj-inspector analyze and confirm AEI-006 no longer appears."
+      ]
+    },
+    {
+      "finding_id": "AEI-003-5343e31fec",
+      "rule_id": "AEI-003",
+      "root_cause": "research keeps invoking 'search_docs' with the same arguments and nothing in the task state tells it the answer it already has is final, so each call re-does work whose result it already holds.",
+      "responsible_component": "research: calls to search_docs",
+      "recommended_fix": [
+        {
+          "title": "Memoize 'search_docs' results within a task",
+          "description": "Key a per-task cache on the tool name and canonical arguments. When the same call arrives again, return the stored result and tell the model explicitly that nothing changed, so it stops looping."
+        }
+      ],
+      "example_code": [
+        "import json\n\nclass ToolCache:\n    def __init__(self):\n        self._results = {}\n\n    def run(self, name, args, fn):\n        key = (name, json.dumps(args, sort_keys=True))\n        if key in self._results:\n            return {\"result\": self._results[key], \"note\": \"Unchanged since your last identical call. Use it or change the query.\"}\n        self._results[key] = fn(**args)\n        return {\"result\": self._results[key]}\n"
+      ],
+      "expected_impact": [
+        "Removes 3 duplicate call(s) and the model calls that re-issued them."
+      ],
+      "validation_steps": [
+        "Replay the task and confirm the tool runs once per distinct argument set.",
+        "If the data can legitimately change, add a TTL and set freshness_windows for this tool in the config."
+      ]
+    },
+    {
+      "finding_id": "AEI-004-f96a0f27ba",
+      "rule_id": "AEI-004",
+      "root_cause": "'orchestrator' appends every earlier document, reply and result to its next prompt without removing content it already holds, so prompts grow and identical segments are paid for repeatedly.",
+      "responsible_component": "orchestrator: prompt/context assembly",
+      "recommended_fix": [
+        {
+          "title": "Deduplicate context before every call",
+          "description": "Build 'orchestrator' prompts from a set of content hashes. Include each document once, replace superseded results with their summary, and keep a short list of document ids already covered."
+        }
+      ],
+      "example_code": [
+        "import hashlib\n\ndef build_context(items):\n    seen, out = set(), []\n    for item in items:  # item: {'kind': ..., 'text': ...}\n        digest = hashlib.sha256(item['text'].encode()).hexdigest()\n        if item['kind'] in ('document', 'tool_result') and digest in seen:\n            continue  # already in this prompt\n        seen.add(digest)\n        out.append(item)\n    return out\n"
+      ],
+      "expected_impact": [
+        "Removes about 40500 duplicate input tokens in this trace and flattens context growth."
+      ],
+      "validation_steps": [
+        "Log segment fingerprints per call and confirm none repeats inside a prompt.",
+        "Re-run manoj-inspector analyze and confirm the Token Replay Ratio drops."
+      ]
+    },
+    {
+      "finding_id": "AEI-011-2edc750ade",
+      "rule_id": "AEI-011",
+      "root_cause": "summarizer re-runs 'summarize' on source material that has not changed, because its caller re-delegates without checking whether the processed result already exists.",
+      "responsible_component": "summarizer: summarize step",
+      "recommended_fix": [
+        {
+          "title": "Cache 'summarize' output by source fingerprint",
+          "description": "Hash the source documents and the instructions together. If the hash was processed before in this task, reuse the stored output instead of calling the model again."
+        }
+      ],
+      "example_code": [
+        "import hashlib, json\n\n_processed = {}\n\ndef process_once(kind, documents, instructions, llm):\n    key = hashlib.sha256(json.dumps([kind, sorted(documents), instructions]).encode()).hexdigest()\n    if key not in _processed:\n        _processed[key] = llm(kind, documents, instructions)\n    return _processed[key]\n"
+      ],
+      "expected_impact": [
+        "Removes 3 repeated 'summarize' call(s) over unchanged content."
+      ],
+      "validation_steps": [
+        "Replay the workload and confirm each distinct source set is processed once.",
+        "Confirm a changed document still triggers reprocessing."
+      ]
+    }
+  ],
+  "rule_coverage": [
+    {
+      "rule_id": "AEI-001",
+      "name": "Blind retries",
+      "state": "not_applicable",
+      "missing_telemetry": [],
+      "note": "no retried operations (shared operation_id or execution_attempt) found"
+    },
+    {
+      "rule_id": "AEI-002",
+      "name": "Recursive agent execution",
+      "state": "evaluated",
+      "missing_telemetry": [],
+      "note": ""
+    },
+    {
+      "rule_id": "AEI-003",
+      "name": "Tool-call cycling",
+      "state": "evaluated",
+      "missing_telemetry": [],
+      "note": ""
+    },
+    {
+      "rule_id": "AEI-004",
+      "name": "Context replay",
+      "state": "evaluated",
+      "missing_telemetry": [],
+      "note": ""
+    },
+    {
+      "rule_id": "AEI-005",
+      "name": "Self-correction cycling",
+      "state": "not_applicable",
+      "missing_telemetry": [],
+      "note": "no LLM calls with a correction purpose"
+    },
+    {
+      "rule_id": "AEI-006",
+      "name": "Multi-agent ping-pong",
+      "state": "evaluated",
+      "missing_telemetry": [],
+      "note": ""
+    },
+    {
+      "rule_id": "AEI-007",
+      "name": "Retry multiplication",
+      "state": "not_applicable",
+      "missing_telemetry": [],
+      "note": "no operation was attempted more than once"
+    },
+    {
+      "rule_id": "AEI-008",
+      "name": "Structured-output retry loops",
+      "state": "not_applicable",
+      "missing_telemetry": [],
+      "note": "no schema, parse or validation failures"
+    },
+    {
+      "rule_id": "AEI-009",
+      "name": "Unproductive planning",
+      "state": "not_applicable",
+      "missing_telemetry": [],
+      "note": "too few planning steps to judge"
+    },
+    {
+      "rule_id": "AEI-010",
+      "name": "Missing termination",
+      "state": "not_applicable",
+      "missing_telemetry": [],
+      "note": "no completion signal observed at the root agent"
+    },
+    {
+      "rule_id": "AEI-011",
+      "name": "Tool-result amplification",
+      "state": "evaluated",
+      "missing_telemetry": [],
+      "note": ""
+    },
+    {
+      "rule_id": "AEI-012",
+      "name": "Hidden SDK retries",
+      "state": "not_applicable",
+      "missing_telemetry": [],
+      "note": "no http_request (transport) spans in the trace"
+    }
+  ],
+  "legitimate_repetition": [],
+  "data_quality": {
+    "missing_telemetry": [],
+    "unknown_token_usage": {
+      "llm_calls_missing_input": 0,
+      "llm_calls_missing_output": 0,
+      "totals_are_lower_bounds": false
+    },
+    "incomplete_trace": {
+      "complete": true,
+      "has_root": true,
+      "orphan_spans": 0,
+      "termination_observed": true,
+      "reasons": []
+    },
+    "unverified_estimates": [
+      "Avoidable tokens and cost are estimates against a modeled baseline, not measurements of an optimized run."
+    ],
+    "aggregate_usage_spans_ignored": 0,
+    "ingestion": {
+      "invalid_events": 0,
+      "duplicates_dropped": 0,
+      "duplicates_merged": 0,
+      "naive_timestamps_assumed_utc": 0,
+      "notes": []
+    },
+    "insufficient_evidence_findings": 0
+  },
+  "execution_graph": {
+    "nodes": [
+      {
+        "span_id": "run001",
+        "parent_span_id": null,
+        "event_type": "agent_run",
+        "agent": "orchestrator",
+        "label": "orchestrator",
+        "status": "error",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:00Z",
+        "end": "2026-01-15T10:00:24.900000Z",
+        "flagged_by": []
+      },
+      {
+        "span_id": "llm002",
+        "parent_span_id": "run001",
+        "event_type": "llm_call",
+        "agent": "orchestrator",
+        "label": "example-large",
+        "status": "unknown",
+        "input_tokens": 700,
+        "output_tokens": 150,
+        "start": "2026-01-15T10:00:00Z",
+        "end": "2026-01-15T10:00:01.400000Z",
+        "flagged_by": []
+      },
+      {
+        "span_id": "del003",
+        "parent_span_id": "run001",
+        "event_type": "delegation",
+        "agent": "orchestrator",
+        "label": "research",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:01.400000Z",
+        "end": "2026-01-15T10:00:02.900000Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "run004",
+        "parent_span_id": "del003",
+        "event_type": "agent_run",
+        "agent": "research",
+        "label": "research",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:01.400000Z",
+        "end": "2026-01-15T10:00:02.900000Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "llm005",
+        "parent_span_id": "run004",
+        "event_type": "llm_call",
+        "agent": "research",
+        "label": "example-small",
+        "status": "unknown",
+        "input_tokens": 500,
+        "output_tokens": 80,
+        "start": "2026-01-15T10:00:01.400000Z",
+        "end": "2026-01-15T10:00:02Z",
+        "flagged_by": []
+      },
+      {
+        "span_id": "tool006",
+        "parent_span_id": "run004",
+        "event_type": "retrieval",
+        "agent": "research",
+        "label": "search_docs",
+        "status": "ok",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:02Z",
+        "end": "2026-01-15T10:00:02.900000Z",
+        "flagged_by": [
+          "AEI-003"
+        ]
+      },
+      {
+        "span_id": "del007",
+        "parent_span_id": "run001",
+        "event_type": "delegation",
+        "agent": "orchestrator",
+        "label": "summarizer",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:02.900000Z",
+        "end": "2026-01-15T10:00:04.700000Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "run008",
+        "parent_span_id": "del007",
+        "event_type": "agent_run",
+        "agent": "summarizer",
+        "label": "summarizer",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:02.900000Z",
+        "end": "2026-01-15T10:00:04.700000Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "llm009",
+        "parent_span_id": "run008",
+        "event_type": "llm_call",
+        "agent": "summarizer",
+        "label": "example-small",
+        "status": "unknown",
+        "input_tokens": 4800,
+        "output_tokens": 600,
+        "start": "2026-01-15T10:00:02.900000Z",
+        "end": "2026-01-15T10:00:04.700000Z",
+        "flagged_by": [
+          "AEI-011"
+        ]
+      },
+      {
+        "span_id": "llm010",
+        "parent_span_id": "run001",
+        "event_type": "llm_call",
+        "agent": "orchestrator",
+        "label": "example-large",
+        "status": "unknown",
+        "input_tokens": 6100,
+        "output_tokens": 120,
+        "start": "2026-01-15T10:00:04.700000Z",
+        "end": "2026-01-15T10:00:06.100000Z",
+        "flagged_by": []
+      },
+      {
+        "span_id": "st011",
+        "parent_span_id": "run001",
+        "event_type": "state_transition",
+        "agent": "orchestrator",
+        "label": "orchestrator",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:06.100000Z",
+        "end": "2026-01-15T10:00:06.100000Z",
+        "flagged_by": []
+      },
+      {
+        "span_id": "llm012",
+        "parent_span_id": "run001",
+        "event_type": "llm_call",
+        "agent": "orchestrator",
+        "label": "example-large",
+        "status": "unknown",
+        "input_tokens": 6100,
+        "output_tokens": 150,
+        "start": "2026-01-15T10:00:06.100000Z",
+        "end": "2026-01-15T10:00:07.500000Z",
+        "flagged_by": []
+      },
+      {
+        "span_id": "del013",
+        "parent_span_id": "run001",
+        "event_type": "delegation",
+        "agent": "orchestrator",
+        "label": "research",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:07.500000Z",
+        "end": "2026-01-15T10:00:09Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "run014",
+        "parent_span_id": "del013",
+        "event_type": "agent_run",
+        "agent": "research",
+        "label": "research",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:07.500000Z",
+        "end": "2026-01-15T10:00:09Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "llm015",
+        "parent_span_id": "run014",
+        "event_type": "llm_call",
+        "agent": "research",
+        "label": "example-small",
+        "status": "unknown",
+        "input_tokens": 500,
+        "output_tokens": 80,
+        "start": "2026-01-15T10:00:07.500000Z",
+        "end": "2026-01-15T10:00:08.100000Z",
+        "flagged_by": []
+      },
+      {
+        "span_id": "tool016",
+        "parent_span_id": "run014",
+        "event_type": "retrieval",
+        "agent": "research",
+        "label": "search_docs",
+        "status": "ok",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:08.100000Z",
+        "end": "2026-01-15T10:00:09Z",
+        "flagged_by": [
+          "AEI-003"
+        ]
+      },
+      {
+        "span_id": "del017",
+        "parent_span_id": "run001",
+        "event_type": "delegation",
+        "agent": "orchestrator",
+        "label": "summarizer",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:09Z",
+        "end": "2026-01-15T10:00:10.800000Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "run018",
+        "parent_span_id": "del017",
+        "event_type": "agent_run",
+        "agent": "summarizer",
+        "label": "summarizer",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:09Z",
+        "end": "2026-01-15T10:00:10.800000Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "llm019",
+        "parent_span_id": "run018",
+        "event_type": "llm_call",
+        "agent": "summarizer",
+        "label": "example-small",
+        "status": "unknown",
+        "input_tokens": 4800,
+        "output_tokens": 600,
+        "start": "2026-01-15T10:00:09Z",
+        "end": "2026-01-15T10:00:10.800000Z",
+        "flagged_by": [
+          "AEI-011"
+        ]
+      },
+      {
+        "span_id": "llm020",
+        "parent_span_id": "run001",
+        "event_type": "llm_call",
+        "agent": "orchestrator",
+        "label": "example-large",
+        "status": "unknown",
+        "input_tokens": 11500,
+        "output_tokens": 120,
+        "start": "2026-01-15T10:00:10.800000Z",
+        "end": "2026-01-15T10:00:12.200000Z",
+        "flagged_by": [
+          "AEI-004"
+        ]
+      },
+      {
+        "span_id": "st021",
+        "parent_span_id": "run001",
+        "event_type": "state_transition",
+        "agent": "orchestrator",
+        "label": "orchestrator",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:12.200000Z",
+        "end": "2026-01-15T10:00:12.200000Z",
+        "flagged_by": []
+      },
+      {
+        "span_id": "llm022",
+        "parent_span_id": "run001",
+        "event_type": "llm_call",
+        "agent": "orchestrator",
+        "label": "example-large",
+        "status": "unknown",
+        "input_tokens": 11500,
+        "output_tokens": 150,
+        "start": "2026-01-15T10:00:12.200000Z",
+        "end": "2026-01-15T10:00:13.600000Z",
+        "flagged_by": [
+          "AEI-004"
+        ]
+      },
+      {
+        "span_id": "del023",
+        "parent_span_id": "run001",
+        "event_type": "delegation",
+        "agent": "orchestrator",
+        "label": "research",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:13.600000Z",
+        "end": "2026-01-15T10:00:15.100000Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "run024",
+        "parent_span_id": "del023",
+        "event_type": "agent_run",
+        "agent": "research",
+        "label": "research",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:13.600000Z",
+        "end": "2026-01-15T10:00:15.100000Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "llm025",
+        "parent_span_id": "run024",
+        "event_type": "llm_call",
+        "agent": "research",
+        "label": "example-small",
+        "status": "unknown",
+        "input_tokens": 500,
+        "output_tokens": 80,
+        "start": "2026-01-15T10:00:13.600000Z",
+        "end": "2026-01-15T10:00:14.200000Z",
+        "flagged_by": []
+      },
+      {
+        "span_id": "tool026",
+        "parent_span_id": "run024",
+        "event_type": "retrieval",
+        "agent": "research",
+        "label": "search_docs",
+        "status": "ok",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:14.200000Z",
+        "end": "2026-01-15T10:00:15.100000Z",
+        "flagged_by": [
+          "AEI-003"
+        ]
+      },
+      {
+        "span_id": "del027",
+        "parent_span_id": "run001",
+        "event_type": "delegation",
+        "agent": "orchestrator",
+        "label": "summarizer",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:15.100000Z",
+        "end": "2026-01-15T10:00:16.900000Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "run028",
+        "parent_span_id": "del027",
+        "event_type": "agent_run",
+        "agent": "summarizer",
+        "label": "summarizer",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:15.100000Z",
+        "end": "2026-01-15T10:00:16.900000Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "llm029",
+        "parent_span_id": "run028",
+        "event_type": "llm_call",
+        "agent": "summarizer",
+        "label": "example-small",
+        "status": "unknown",
+        "input_tokens": 4800,
+        "output_tokens": 600,
+        "start": "2026-01-15T10:00:15.100000Z",
+        "end": "2026-01-15T10:00:16.900000Z",
+        "flagged_by": [
+          "AEI-011"
+        ]
+      },
+      {
+        "span_id": "llm030",
+        "parent_span_id": "run001",
+        "event_type": "llm_call",
+        "agent": "orchestrator",
+        "label": "example-large",
+        "status": "unknown",
+        "input_tokens": 16900,
+        "output_tokens": 120,
+        "start": "2026-01-15T10:00:16.900000Z",
+        "end": "2026-01-15T10:00:18.300000Z",
+        "flagged_by": [
+          "AEI-004"
+        ]
+      },
+      {
+        "span_id": "st031",
+        "parent_span_id": "run001",
+        "event_type": "state_transition",
+        "agent": "orchestrator",
+        "label": "orchestrator",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:18.300000Z",
+        "end": "2026-01-15T10:00:18.300000Z",
+        "flagged_by": []
+      },
+      {
+        "span_id": "llm032",
+        "parent_span_id": "run001",
+        "event_type": "llm_call",
+        "agent": "orchestrator",
+        "label": "example-large",
+        "status": "unknown",
+        "input_tokens": 16900,
+        "output_tokens": 150,
+        "start": "2026-01-15T10:00:18.300000Z",
+        "end": "2026-01-15T10:00:19.700000Z",
+        "flagged_by": [
+          "AEI-004"
+        ]
+      },
+      {
+        "span_id": "del033",
+        "parent_span_id": "run001",
+        "event_type": "delegation",
+        "agent": "orchestrator",
+        "label": "research",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:19.700000Z",
+        "end": "2026-01-15T10:00:21.200000Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "run034",
+        "parent_span_id": "del033",
+        "event_type": "agent_run",
+        "agent": "research",
+        "label": "research",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:19.700000Z",
+        "end": "2026-01-15T10:00:21.200000Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "llm035",
+        "parent_span_id": "run034",
+        "event_type": "llm_call",
+        "agent": "research",
+        "label": "example-small",
+        "status": "unknown",
+        "input_tokens": 500,
+        "output_tokens": 80,
+        "start": "2026-01-15T10:00:19.700000Z",
+        "end": "2026-01-15T10:00:20.300000Z",
+        "flagged_by": []
+      },
+      {
+        "span_id": "tool036",
+        "parent_span_id": "run034",
+        "event_type": "retrieval",
+        "agent": "research",
+        "label": "search_docs",
+        "status": "ok",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:20.300000Z",
+        "end": "2026-01-15T10:00:21.200000Z",
+        "flagged_by": [
+          "AEI-003"
+        ]
+      },
+      {
+        "span_id": "del037",
+        "parent_span_id": "run001",
+        "event_type": "delegation",
+        "agent": "orchestrator",
+        "label": "summarizer",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:21.200000Z",
+        "end": "2026-01-15T10:00:23Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "run038",
+        "parent_span_id": "del037",
+        "event_type": "agent_run",
+        "agent": "summarizer",
+        "label": "summarizer",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:21.200000Z",
+        "end": "2026-01-15T10:00:23Z",
+        "flagged_by": [
+          "AEI-006"
+        ]
+      },
+      {
+        "span_id": "llm039",
+        "parent_span_id": "run038",
+        "event_type": "llm_call",
+        "agent": "summarizer",
+        "label": "example-small",
+        "status": "unknown",
+        "input_tokens": 4800,
+        "output_tokens": 600,
+        "start": "2026-01-15T10:00:21.200000Z",
+        "end": "2026-01-15T10:00:23Z",
+        "flagged_by": [
+          "AEI-011"
+        ]
+      },
+      {
+        "span_id": "llm040",
+        "parent_span_id": "run001",
+        "event_type": "llm_call",
+        "agent": "orchestrator",
+        "label": "example-large",
+        "status": "unknown",
+        "input_tokens": 22300,
+        "output_tokens": 120,
+        "start": "2026-01-15T10:00:23Z",
+        "end": "2026-01-15T10:00:24.400000Z",
+        "flagged_by": [
+          "AEI-004"
+        ]
+      },
+      {
+        "span_id": "st041",
+        "parent_span_id": "run001",
+        "event_type": "state_transition",
+        "agent": "orchestrator",
+        "label": "orchestrator",
+        "status": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "start": "2026-01-15T10:00:24.400000Z",
+        "end": "2026-01-15T10:00:24.400000Z",
+        "flagged_by": []
+      }
+    ]
+  },
+  "privacy": {
+    "raw_content_included": false,
+    "fingerprints_included": true
+  }
+}

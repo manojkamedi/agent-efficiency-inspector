@@ -1,0 +1,9 @@
+# Exact development tool versions used on 2026-11-09 (Python 3.11): tests, lint and strict type checks.
+# A reproducible reference, not minimums. Install with:
+#   pip install -r requirements/dev.lock.txt && pip install --no-deps -e .
+-r runtime.lock.txt
+pytest==9.0.2
+ruff==0.17.4
+mypy==2.4.1
+types-jsonschema==4.26.0.20261006
+types-PyYAML==6.0.12.20261103

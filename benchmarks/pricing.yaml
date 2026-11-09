@@ -1,0 +1,19 @@
+# ILLUSTRATIVE BENCHMARK RATES. Not real provider prices.
+# benchmarks/common.py mirrors these numbers for the independent ground-truth calculation.
+pricing_version: "benchmark-illustrative-1"
+pricing_source: "illustrative benchmark rates shipped with the repository"
+
+pricing:
+  example_provider:
+    example-large:
+      input_per_million: 2.00
+      output_per_million: 8.00
+      cached_input_per_million: 0.50
+      currency: USD
+      effective_from: "2026-01-01"
+    example-small:
+      input_per_million: 0.20
+      output_per_million: 0.80
+      cached_input_per_million: 0.05
+      currency: USD
+      effective_from: "2026-01-01"

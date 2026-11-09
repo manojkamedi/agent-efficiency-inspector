@@ -1,0 +1,71 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check .
+      - name: Types
+        run: mypy
+      - name: Tests
+        run: python -m pytest
+      - name: Benchmark regression floors
+        run: python -m benchmarks.run_benchmarks --check --no-timing --out _temp/bench
+      - name: Generated docs and schemas are current
+        run: |
+          python scripts/gen_rule_docs.py --check
+          python -m manoj_agent_efficiency_inspector schema --out _temp/schemas
+          python -c "import filecmp,sys; sys.exit(0 if not filecmp.dircmp('schemas','_temp/schemas').diff_files else 1)"
+
+  install-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build and install a wheel
+        run: |
+          python -m pip install build
+          python -m build --wheel
+          python -m venv _temp/venv
+          _temp/venv/bin/pip install dist/*.whl
+          _temp/venv/bin/manoj-inspector --version
+          _temp/venv/bin/manoj-inspector analyze examples/multi_agent_research_loop.json --format github --fail-on critical
+
+  analyze-examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install .
+      - name: Analyze the example traces and keep a SARIF file
+        run: manoj-inspector analyze examples --format sarif -o inspector.sarif
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inspector-sarif
+          path: inspector.sarif

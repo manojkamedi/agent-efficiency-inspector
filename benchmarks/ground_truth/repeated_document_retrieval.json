@@ -1,0 +1,34 @@
+{
+  "scenario": "repeated_document_retrieval",
+  "description": "One agent re-runs the same search four times; the same five documents come back each time.",
+  "category": "positive",
+  "trace_file": "repeated_document_retrieval.json",
+  "expected_findings": [
+    {
+      "rule_id": "AEI-003",
+      "status": "confirmed",
+      "span_ids": [
+        "tool003",
+        "tool006",
+        "tool009",
+        "tool012"
+      ],
+      "note": "identical search arguments and identical result set"
+    }
+  ],
+  "expected_insufficient_evidence": [],
+  "tolerated_rules": [],
+  "task_success": true,
+  "trace_complete": true,
+  "tokens": {
+    "input_tokens": 5820,
+    "output_tokens": 480,
+    "cached_input_tokens": 0,
+    "llm_requests": 5,
+    "tool_calls": 4
+  },
+  "cost": {
+    "currency": "USD",
+    "actual": 0.001548
+  }
+}

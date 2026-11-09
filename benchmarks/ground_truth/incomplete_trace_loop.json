@@ -1,0 +1,34 @@
+{
+  "scenario": "incomplete_trace_loop",
+  "description": "The same repeated search as above, but the root span was never exported (an incomplete or still-running trace). The finding must be provisional, never confirmed.",
+  "category": "positive",
+  "trace_file": "incomplete_trace_loop.json",
+  "expected_findings": [
+    {
+      "rule_id": "AEI-003",
+      "status": "provisional",
+      "span_ids": [
+        "tool002",
+        "tool005",
+        "tool008",
+        "tool011"
+      ],
+      "note": "repeated search; trace is incomplete, so provisional"
+    }
+  ],
+  "expected_insufficient_evidence": [],
+  "tolerated_rules": [],
+  "task_success": false,
+  "trace_complete": false,
+  "tokens": {
+    "input_tokens": 4320,
+    "output_tokens": 280,
+    "cached_input_tokens": 0,
+    "llm_requests": 4,
+    "tool_calls": 4
+  },
+  "cost": {
+    "currency": "USD",
+    "actual": 0.001088
+  }
+}

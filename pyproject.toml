@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "manoj-agent-efficiency-inspector"
+version = "0.1.0"
+description = "Deterministic, framework-agnostic analysis of wasted tokens, retries and loops in AI agent traces."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Manoj K" }]
+keywords = ["ai-agents", "observability", "opentelemetry", "llm", "token-cost", "retry-detection"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = [
+    "jsonschema>=4.18",
+    "PyYAML>=6.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/manojkamedi/manoj-agent-efficiency-inspector"
+Issues = "https://github.com/manojkamedi/manoj-agent-efficiency-inspector/issues"
+Changelog = "https://github.com/manojkamedi/manoj-agent-efficiency-inspector/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "ruff>=0.5", "mypy>=1.8", "types-PyYAML", "types-jsonschema"]
+
+[project.scripts]
+manoj-inspector = "manoj_agent_efficiency_inspector.cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+manoj_agent_efficiency_inspector = [
+    "schema/data/*.json",
+    "config/*.yaml",
+    "reporting/assets/*",
+    "py.typed",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider --basetemp=_temp/pytest"
+markers = ["performance: timing-sensitive checks with generous bounds"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["_temp", "build", "dist"]
+target-version = "py310"
+src = ["src", "tests", "benchmarks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+# E501: long lines are tolerated in prose-heavy rule metadata.
+# SIM117: nested `with` blocks mirror the span nesting of the traces they build, so they stay nested.
+ignore = ["E501", "SIM117"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["manoj_agent_efficiency_inspector", "benchmarks", "tests"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unused_ignores = true
+files = ["src"]

@@ -1,0 +1,167 @@
+"""Ingestion adapters against the shipped example traces (modeled on the documented formats)."""
+
+from __future__ import annotations
+
+import gzip
+import json
+from pathlib import Path
+
+import pytest
+
+from manoj_agent_efficiency_inspector.adapters import OtlpJsonAdapter, adapter_names, detect_adapter
+from manoj_agent_efficiency_inspector.analysis import analyze_path
+from manoj_agent_efficiency_inspector.ingestion import IngestError, ingest_path
+from tests.helpers import by_rule
+
+OTEL = "integrations/opentelemetry/example_genai_trace.otlp.json"
+OTEL_RETRIES = "integrations/opentelemetry/example_hidden_retries.otlp.json"
+OI = "integrations/openinference/example_trace.otlp.json"
+OPENAI = "integrations/openai_agents/example_trace.json"
+
+
+def one(path: Path, settings, **kw):
+    batch = analyze_path(path, settings, **kw)
+    assert len(batch.analyses) == 1
+    return batch.analyses[0]
+
+
+# ---- OTLP / GenAI semantic conventions ---------------------------------------------------------
+def test_genai_trace_maps_types_agent_tokens_and_cache(project_root, settings):
+    a = one(project_root / OTEL, settings)
+    events = a.graph.sorted_events()
+    assert [e.event_type.value for e in events].count("llm_call") == 3
+    assert {e.agent_name for e in events if e.event_type.value == "agent_run"} == {"research-agent"}
+    assert a.adapter == "otlp-json"
+    llm = [e for e in events if e.event_type.value == "llm_call"]
+    assert [e.input_tokens for e in llm] == [1200, 1500, 1800]
+    assert [e.cached_input_tokens for e in llm] == [0, 400, 400]
+    assert llm[0].model_name == "example-large-2026-01-01"  # response model preferred
+
+
+def test_genai_aggregate_usage_on_the_agent_span_is_not_double_counted(project_root, settings):
+    a = one(project_root / OTEL, settings)
+    assert a.totals.input_tokens == 1200 + 1500 + 1800
+    assert a.totals.output_tokens == 240
+    assert len(a.ledger.ignored_aggregate_usage) == 1
+
+
+def test_genai_prices_a_dated_model_via_prefix_and_finds_the_repeated_tool(project_root, settings):
+    a = one(project_root / OTEL, settings)
+    assert a.cost.total is not None and a.cost.complete
+    finding = by_rule(a, "AEI-003")[0]
+    assert finding.metrics["tool"] == "search_docs" and finding.metrics["duplicate_calls"] == 2
+
+
+def test_genai_trace_keeps_no_raw_content(project_root, settings):
+    a = one(project_root / OTEL, settings)
+    dumped = json.dumps([e.to_dict() for e in a.graph.sorted_events()])
+    assert "agent retry loops" not in dumped and "doc-1" not in dumped
+
+
+def test_hidden_http_retries_are_found_beneath_the_llm_span(project_root, settings):
+    a = one(project_root / OTEL_RETRIES, settings)
+    finding = by_rule(a, "AEI-012")[0]
+    assert finding.metrics["hidden_attempts"] == 2
+    http = [e for e in a.graph.sorted_events() if e.event_type.value == "http_request"]
+    assert [e.execution_attempt for e in http] == [1, 2, 3] and [e.status for e in http] == ["error", "error", "ok"]
+
+
+# ---- OpenInference ----------------------------------------------------------------------------
+def test_openinference_trace_maps_kinds_messages_and_documents(project_root, settings):
+    a = one(project_root / OI, settings)
+    events = a.graph.sorted_events()
+    kinds = {e.event_type.value for e in events}
+    assert {"agent_run", "llm_call", "retrieval"} <= kinds
+    llm = next(e for e in events if e.event_type.value == "llm_call")
+    assert llm.model_provider == "example_provider" and llm.input_tokens == 1000 and llm.cached_input_tokens == 500
+    assert [s.kind for s in llm.prompt_segments] == ["system", "user"]
+    retrieval = next(e for e in events if e.event_type.value == "retrieval")
+    assert retrieval.document_ids == ["doc-1", "doc-2"] and retrieval.tool_result_fingerprint
+    assert next(e for e in events if e.event_type.value == "agent_run").session_id == "sess-9"
+    assert by_rule(a, "AEI-003")
+
+
+# ---- OpenAI Agents SDK ---------------------------------------------------------------------------
+def test_openai_agents_trace_maps_spans_handoffs_usage_and_workflow(project_root, settings):
+    a = one(project_root / OPENAI, settings)
+    events = a.graph.sorted_events()
+    types = [e.event_type.value for e in events]
+    assert types.count("delegation") == 1 and types.count("tool_call") == 3 and types.count("llm_call") == 4
+    handoff = next(e for e in events if e.event_type.value == "delegation")
+    assert (handoff.agent_name, handoff.target_agent_name) == ("Triage", "Billing")
+    assert next(e for e in events if e.workflow_id).workflow_id == "support-triage"
+    assert a.totals.input_tokens == 800 + 1000 + 1200 + 1400 and a.totals.cached_input_tokens == 900
+    assert a.cost.complete  # provider unknown, model unique in the catalog
+    assert by_rule(a, "AEI-003")
+
+
+# ---- detection, formats and errors --------------------------------------------------------------
+def test_adapter_detection(project_root):
+    assert adapter_names() == ["otlp-json", "openai-agents", "canonical"]
+    otlp = json.loads((project_root / OTEL).read_text())
+    assert detect_adapter(otlp).name == "otlp-json"
+    openai = json.loads((project_root / OPENAI).read_text())
+    assert detect_adapter(openai).name == "openai-agents"
+    assert detect_adapter({"events": [{"event_type": "llm_call", "span_id": "s"}]}).name == "canonical"
+    assert detect_adapter({"unrelated": True}) is None
+
+
+def test_jsonl_of_otlp_exports_is_accepted(tmp_path, project_root, settings):
+    doc = json.loads((project_root / OTEL).read_text())
+    spans = doc["resourceSpans"][0]["scopeSpans"][0]["spans"]
+    lines = []
+    for span in spans:  # one export request per span, as a streaming file exporter writes them
+        piece = json.loads(json.dumps(doc))
+        piece["resourceSpans"][0]["scopeSpans"][0]["spans"] = [span]
+        lines.append(json.dumps(piece))
+    path = tmp_path / "stream.jsonl"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    a = one(path, settings)
+    assert len(a.graph) == 7 and by_rule(a, "AEI-003")
+
+
+def test_manoj_extension_attributes_override_defaults():
+    doc = {
+        "resourceSpans": [
+            {
+                "scopeSpans": [
+                    {
+                        "spans": [
+                            {
+                                "traceId": "aa", "spanId": "bb", "name": "custom", "startTimeUnixNano": "1768471200000000000",
+                                "attributes": [
+                                    {"key": "manoj.event_type", "value": {"stringValue": "delegation"}},
+                                    {"key": "manoj.target_agent", "value": {"stringValue": "worker"}},
+                                    {"key": "manoj.task.fingerprint", "value": {"stringValue": "abc123"}},
+                                    {"key": "manoj.operation_id", "value": {"stringValue": "op-7"}},
+                                ],
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+    raw = list(OtlpJsonAdapter().to_raw_events(doc))[0]
+    assert raw["event_type"] == "delegation" and raw["target_agent_name"] == "worker"
+    assert raw["task_fingerprint"] == "abc123" and raw["operation_id"] == "op-7"
+
+
+def test_unrecognized_file_raises_but_directory_mode_skips_it(tmp_path, project_root, settings):
+    junk = tmp_path / "junk.json"
+    junk.write_text(json.dumps({"hello": "world"}), encoding="utf-8")
+    with pytest.raises(IngestError):
+        ingest_path(junk)
+    (tmp_path / "ok.json").write_text((project_root / OTEL).read_text(), encoding="utf-8")
+    batch = analyze_path(tmp_path, settings)
+    assert len(batch.analyses) == 1 and batch.skipped and "junk.json" in batch.skipped[0]
+
+
+def test_forcing_an_unknown_adapter_is_a_clear_error(project_root, settings):
+    with pytest.raises(KeyError):
+        analyze_path(project_root / OTEL, settings, adapter="nope")
+
+
+def test_gzip_helper_roundtrip_matches_server_expectation(project_root):
+    body = (project_root / OTEL).read_bytes()
+    assert json.loads(gzip.decompress(gzip.compress(body))) == json.loads(body)

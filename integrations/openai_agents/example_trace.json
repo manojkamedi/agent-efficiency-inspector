@@ -1,0 +1,191 @@
+[
+  {
+    "object": "trace",
+    "id": "trace_0123456789abcdef0123456789abcdef",
+    "workflow_name": "support-triage",
+    "group_id": "thread-7",
+    "metadata": {}
+  },
+  {
+    "object": "trace.span",
+    "id": "span_a1",
+    "trace_id": "trace_0123456789abcdef0123456789abcdef",
+    "parent_id": null,
+    "started_at": "2026-01-15T10:00:00Z",
+    "ended_at": "2026-01-15T10:00:09Z",
+    "span_data": {
+      "type": "agent",
+      "name": "Triage",
+      "handoffs": [
+        "Billing"
+      ],
+      "tools": []
+    },
+    "error": null
+  },
+  {
+    "object": "trace.span",
+    "id": "span_g1",
+    "trace_id": "trace_0123456789abcdef0123456789abcdef",
+    "parent_id": "span_a1",
+    "started_at": "2026-01-15T10:00:00Z",
+    "ended_at": "2026-01-15T10:00:01Z",
+    "span_data": {
+      "type": "generation",
+      "model": "example-large",
+      "usage": {
+        "input_tokens": 800,
+        "output_tokens": 40
+      },
+      "input": [
+        {
+          "role": "user",
+          "content": "I was charged twice"
+        }
+      ],
+      "output": [
+        {
+          "role": "assistant",
+          "content": "handoff"
+        }
+      ]
+    },
+    "error": null
+  },
+  {
+    "object": "trace.span",
+    "id": "span_h1",
+    "trace_id": "trace_0123456789abcdef0123456789abcdef",
+    "parent_id": "span_a1",
+    "started_at": "2026-01-15T10:00:01Z",
+    "ended_at": "2026-01-15T10:00:01.100000Z",
+    "span_data": {
+      "type": "handoff",
+      "from_agent": "Triage",
+      "to_agent": "Billing"
+    },
+    "error": null
+  },
+  {
+    "object": "trace.span",
+    "id": "span_a2",
+    "trace_id": "trace_0123456789abcdef0123456789abcdef",
+    "parent_id": "span_a1",
+    "started_at": "2026-01-15T10:00:01.100000Z",
+    "ended_at": "2026-01-15T10:00:08Z",
+    "span_data": {
+      "type": "agent",
+      "name": "Billing",
+      "handoffs": [],
+      "tools": [
+        "lookup_invoice"
+      ]
+    },
+    "error": null
+  },
+  {
+    "object": "trace.span",
+    "id": "span_g2",
+    "trace_id": "trace_0123456789abcdef0123456789abcdef",
+    "parent_id": "span_a2",
+    "started_at": "2026-01-15T10:00:01.200000Z",
+    "ended_at": "2026-01-15T10:00:02.200000Z",
+    "span_data": {
+      "type": "generation",
+      "model": "example-large",
+      "usage": {
+        "input_tokens": 1000,
+        "output_tokens": 60,
+        "input_tokens_details": {
+          "cached_tokens": 300
+        }
+      }
+    },
+    "error": null
+  },
+  {
+    "object": "trace.span",
+    "id": "span_f1",
+    "trace_id": "trace_0123456789abcdef0123456789abcdef",
+    "parent_id": "span_a2",
+    "started_at": "2026-01-15T10:00:02.200000Z",
+    "ended_at": "2026-01-15T10:00:03Z",
+    "span_data": {
+      "type": "function",
+      "name": "lookup_invoice",
+      "input": "{\"invoice\": \"INV-77\"}",
+      "output": "{\"status\": \"paid\"}"
+    },
+    "error": null
+  },
+  {
+    "object": "trace.span",
+    "id": "span_g3",
+    "trace_id": "trace_0123456789abcdef0123456789abcdef",
+    "parent_id": "span_a2",
+    "started_at": "2026-01-15T10:00:03.200000Z",
+    "ended_at": "2026-01-15T10:00:04.200000Z",
+    "span_data": {
+      "type": "generation",
+      "model": "example-large",
+      "usage": {
+        "input_tokens": 1200,
+        "output_tokens": 60,
+        "input_tokens_details": {
+          "cached_tokens": 300
+        }
+      }
+    },
+    "error": null
+  },
+  {
+    "object": "trace.span",
+    "id": "span_f2",
+    "trace_id": "trace_0123456789abcdef0123456789abcdef",
+    "parent_id": "span_a2",
+    "started_at": "2026-01-15T10:00:04.200000Z",
+    "ended_at": "2026-01-15T10:00:05Z",
+    "span_data": {
+      "type": "function",
+      "name": "lookup_invoice",
+      "input": "{\"invoice\": \"INV-77\"}",
+      "output": "{\"status\": \"paid\"}"
+    },
+    "error": null
+  },
+  {
+    "object": "trace.span",
+    "id": "span_g4",
+    "trace_id": "trace_0123456789abcdef0123456789abcdef",
+    "parent_id": "span_a2",
+    "started_at": "2026-01-15T10:00:05.200000Z",
+    "ended_at": "2026-01-15T10:00:06.200000Z",
+    "span_data": {
+      "type": "generation",
+      "model": "example-large",
+      "usage": {
+        "input_tokens": 1400,
+        "output_tokens": 60,
+        "input_tokens_details": {
+          "cached_tokens": 300
+        }
+      }
+    },
+    "error": null
+  },
+  {
+    "object": "trace.span",
+    "id": "span_f3",
+    "trace_id": "trace_0123456789abcdef0123456789abcdef",
+    "parent_id": "span_a2",
+    "started_at": "2026-01-15T10:00:06.200000Z",
+    "ended_at": "2026-01-15T10:00:07Z",
+    "span_data": {
+      "type": "function",
+      "name": "lookup_invoice",
+      "input": "{\"invoice\": \"INV-77\"}",
+      "output": "{\"status\": \"paid\"}"
+    },
+    "error": null
+  }
+]

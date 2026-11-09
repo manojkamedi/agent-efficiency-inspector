@@ -1,0 +1,35 @@
+{
+  "scenario": "identical_tool_failure",
+  "description": "The model calls the same tool with the same arguments five times and gets the same error every time (the error text carries a changing session number, which normalization removes).",
+  "category": "positive",
+  "trace_file": "identical_tool_failure.json",
+  "expected_findings": [
+    {
+      "rule_id": "AEI-003",
+      "status": "confirmed",
+      "span_ids": [
+        "tool003",
+        "tool006",
+        "tool009",
+        "tool012",
+        "tool015"
+      ],
+      "note": "same tool, same arguments, same error signature"
+    }
+  ],
+  "expected_insufficient_evidence": [],
+  "tolerated_rules": [],
+  "task_success": false,
+  "trace_complete": true,
+  "tokens": {
+    "input_tokens": 8500,
+    "output_tokens": 450,
+    "cached_input_tokens": 0,
+    "llm_requests": 5,
+    "tool_calls": 5
+  },
+  "cost": {
+    "currency": "USD",
+    "actual": 0.0206
+  }
+}

@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/manojkamedi/manoj-agent-efficiency-inspector/schemas/finding.schema.json",
+  "title": "Manoj Agent Efficiency Inspector finding",
+  "description": "One detected inefficiency, or an explicit insufficient-evidence result. Schema version 1.0.",
+  "type": "object",
+  "required": [
+    "finding_id",
+    "rule_id",
+    "name",
+    "severity",
+    "confidence",
+    "confidence_label",
+    "status",
+    "trace_id",
+    "summary",
+    "span_ids",
+    "evidence",
+    "root_cause",
+    "confidence_factors",
+    "baseline_assumption",
+    "false_positive_considerations",
+    "missing_telemetry",
+    "remediation",
+    "tokens",
+    "cost",
+    "avoidable_spans"
+  ],
+  "properties": {
+    "finding_id": {
+      "type": "string",
+      "pattern": "^AEI-[0-9]{3}-[0-9a-f]{10}$"
+    },
+    "rule_id": {
+      "type": "string",
+      "pattern": "^AEI-[0-9]{3}$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "severity": {
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "confidence_label": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "status": {
+      "description": "confirmed: complete trace, full evidence. provisional: evidence found but the trace is incomplete or still running. insufficient_evidence: a suspicious signal exists but required telemetry is missing.",
+      "enum": [
+        "confirmed",
+        "provisional",
+        "insufficient_evidence"
+      ]
+    },
+    "trace_id": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "span_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "span_ids_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "attempt_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "detail"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "span_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "root_cause": {
+      "type": "string"
+    },
+    "responsible_component": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "confidence_factors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "factor",
+          "delta"
+        ],
+        "properties": {
+          "factor": {
+            "type": "string"
+          },
+          "delta": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "metrics": {
+      "type": "object"
+    },
+    "baseline_assumption": {
+      "type": "string"
+    },
+    "false_positive_considerations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "missing_telemetry": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "repeated_input_tokens_estimate": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "remediation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "description"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "example_code": {
+            "type": "string"
+          },
+          "expected_impact": {
+            "type": "string"
+          },
+          "validation_steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "tokens": {
+      "type": "object",
+      "properties": {
+        "observed_in_scope": {
+          "type": "object",
+          "properties": {
+            "input_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "output_tokens": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "estimated_avoidable": {
+          "type": "object",
+          "properties": {
+            "input_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "output_tokens": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "usage_complete": {
+          "type": "boolean"
+        }
+      }
+    },
+    "cost": {
+      "type": "object",
+      "properties": {
+        "estimated_avoidable": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "complete": {
+          "type": "boolean"
+        }
+      }
+    },
+    "avoidable_spans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "span_id",
+          "fraction",
+          "scope"
+        ],
+        "properties": {
+          "span_id": {
+            "type": "string"
+          },
+          "fraction": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "scope": {
+            "enum": [
+              "all",
+              "input"
+            ]
+          },
+          "basis": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

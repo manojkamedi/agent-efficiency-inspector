@@ -1,0 +1,134 @@
+manoj-agent-efficiency-inspector 0.1.0  (deterministic analysis, no LLM used)
+====================================================================================================
+Trace trace-research-loop-001  |  workflow research-workflow  |  framework custom-python
+Agents: orchestrator, research, summarizer
+Providers: example_provider  |  Models: example-large, example-small
+Duration 24.9 s  |  LLM requests 16  |  tool calls 4  |  spans 41  |  trace complete: yes
+
+DETECTED INEFFICIENCIES (5)
+----------------------------------------------------------------------------------------------------
+  [HIGH    ] AEI-006  Multi-agent ping-pong  confidence 0.90 (high)  confirmed
+      'orchestrator' re-delegated the same task to 'summarizer' 4 times without progress
+      attempts: 4  |  spans: 8  |  responsible: orchestrator: orchestration / delegation loop
+      spans: del007, run008, del017, run018, del027, run028, del037, run038
+      evidence:
+        - 'orchestrator' delegated task a1762d6b to 'summarizer' 4 times
+        - 3 of 3 repeat(s) produced no meaningful state transition
+      root cause:
+        The orchestration layer in 'orchestrator' judges each result from 'summarizer' incomplete
+        and delegates again with the same task and no new requirement, and nothing records what
+        'summarizer' already returned.
+      estimated avoidable: 16,200 tokens, USD 0.004320
+
+  [HIGH    ] AEI-006  Multi-agent ping-pong  confidence 0.90 (high)  confirmed
+      'orchestrator' re-delegated the same task to 'research' 4 times without progress
+      attempts: 4  |  spans: 8  |  responsible: orchestrator: orchestration / delegation loop
+      spans: del003, run004, del013, run014, del023, run024, del033, run034
+      evidence:
+        - 'orchestrator' delegated task 03316ac3 to 'research' 4 times
+        - 3 of 3 repeat(s) produced no meaningful state transition
+      root cause:
+        The orchestration layer in 'orchestrator' judges each result from 'research' incomplete and
+        delegates again with the same task and no new requirement, and nothing records what
+        'research' already returned.
+      estimated avoidable: 1,740 tokens, USD 0.000492
+
+  [MEDIUM  ] AEI-003  Tool-call cycling  confidence 0.99 (high)  confirmed
+      'search_docs' repeated 3 time(s) with identical arguments and an unchanged outcome
+      attempts: 4  |  spans: 4  |  responsible: research: calls to search_docs
+      spans: tool006, tool016, tool026, tool036
+      evidence:
+        - 'search_docs' called 4 times with identical argument fingerprint d9572abe
+        - 3 duplicate call(s) repeated an outcome already seen (same result fingerprint eea10611)
+        - corpus fingerprint 2b8228ff unchanged across calls
+      root cause:
+        research keeps invoking 'search_docs' with the same arguments and nothing in the task state
+        tells it the answer it already has is final, so each call re-does work whose result it
+        already holds.
+      estimated avoidable: 1,740 tokens, USD 0.000492
+
+  [MEDIUM  ] AEI-004  Context replay  confidence 0.99 (high)  confirmed
+      'orchestrator' resends 78,300 replayed input tokens across 8 calls
+      attempts: 8  |  spans: 5  |  responsible: orchestrator: prompt/context assembly
+      spans: llm020, llm022, llm030, llm032, llm040
+      evidence:
+        - 78,300 of 92,000 input tokens (85%) in 8 call(s) are replayed document, tool-result or
+        agent-output segments
+        - 5 call(s) carry the same segment more than once in one prompt (40,500 duplicate tokens)
+        - input tokens grew 31.9x from the first to the last call
+      root cause:
+        'orchestrator' appends every earlier document, reply and result to its next prompt without
+        removing content it already holds, so prompts grow and identical segments are paid for
+        repeatedly.
+      estimated avoidable: 40,500 tokens, USD 0.078424
+
+  [MEDIUM  ] AEI-011  Tool-result amplification  confidence 0.99 (high)  confirmed
+      'summarize' ran 4 times over the same 5 unchanged source(s)
+      attempts: 4  |  spans: 4  |  responsible: summarizer: summarize step
+      spans: llm009, llm019, llm029, llm039
+      evidence:
+        - 4 'summarize' calls consumed an identical source set (5 fingerprints)
+        - source material is about 4500 tokens per call
+        - instruction signature identical across calls
+      root cause:
+        summarizer re-runs 'summarize' on source material that has not changed, because its caller
+        re-delegates without checking whether the processed result already exists.
+      estimated avoidable: 16,200 tokens, USD 0.004320
+
+TOKEN CONSUMPTION
+----------------------------------------------------------------------------------------------------
+  observed   input 113,200  output 3,800  cached input 4,200  reasoning n/a
+  repeated context estimate   78,300 input tokens
+  suspected inefficient       103,680 tokens in 13 implicated spans (upper bound)
+  estimated avoidable         58,440 tokens (50% of observed)  [modeled baseline]
+
+FINANCIAL IMPACT
+----------------------------------------------------------------------------------------------------
+  actual cost USD 0.192756  |  estimated avoidable USD 0.083236 (43%)
+  pricing version benchmark-illustrative-1  |  source illustrative benchmark rates shipped with the repository
+    example_provider/example-large: USD 0.186340
+    example_provider/example-small: USD 0.006416
+
+METRICS
+----------------------------------------------------------------------------------------------------
+  RAR   1.000
+  CGR   31.857
+  DTCR  0.750
+  ERR   n/a (error events carry no signature or type)
+  TRR   0.692
+  PE    0.062
+  CA    1.760
+
+REMEDIATION
+----------------------------------------------------------------------------------------------------
+  AEI-006: Make delegation state-aware and idempotent
+      Record each (agent, task hash) the orchestrator has already delegated and the result it got.
+      Before delegating again, require that the task has changed or the previous result was rejected
+      for a stated reason. Otherwise reuse the stored result or stop with a clear reason.
+      expected impact: Removes 3 repeated delegation cycle(s) from 'orchestrator' to 'summarizer', including the retrieval, processing and replayed context inside each.
+  AEI-006: Make delegation state-aware and idempotent
+      Record each (agent, task hash) the orchestrator has already delegated and the result it got.
+      Before delegating again, require that the task has changed or the previous result was rejected
+      for a stated reason. Otherwise reuse the stored result or stop with a clear reason.
+      expected impact: Removes 3 repeated delegation cycle(s) from 'orchestrator' to 'research', including the retrieval, processing and replayed context inside each.
+  AEI-003: Memoize 'search_docs' results within a task
+      Key a per-task cache on the tool name and canonical arguments. When the same call arrives
+      again, return the stored result and tell the model explicitly that nothing changed, so it
+      stops looping.
+      expected impact: Removes 3 duplicate call(s) and the model calls that re-issued them.
+  AEI-004: Deduplicate context before every call
+      Build 'orchestrator' prompts from a set of content hashes. Include each document once, replace
+      superseded results with their summary, and keep a short list of document ids already covered.
+      expected impact: Removes about 40500 duplicate input tokens in this trace and flattens context growth.
+  AEI-011: Cache 'summarize' output by source fingerprint
+      Hash the source documents and the instructions together. If the hash was processed before in
+      this task, reuse the stored output instead of calling the model again.
+      expected impact: Removes 3 repeated 'summarize' call(s) over unchanged content.
+  (run with --format markdown for example code and validation steps)
+
+DATA QUALITY
+----------------------------------------------------------------------------------------------------
+  missing telemetry: none
+  LLM calls without usage: input 0, output 0
+  - Avoidable tokens and cost are estimates against a modeled baseline, not measurements of an
+  optimized run.

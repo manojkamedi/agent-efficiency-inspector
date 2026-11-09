@@ -1,0 +1,389 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/manojkamedi/manoj-agent-efficiency-inspector/schemas/event.schema.json",
+  "title": "Manoj Agent Efficiency Inspector canonical event",
+  "description": "One span-like unit of agent execution. Schema version 1.0. Unknown properties are allowed for forward compatibility and are ignored (with a data-quality note). Properties marked INPUT-ONLY are fingerprinted during normalization and never stored or reported.",
+  "type": "object",
+  "required": [
+    "trace_id",
+    "span_id",
+    "event_type",
+    "timestamp"
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "id": {
+      "type": [
+        "string",
+        "integer"
+      ],
+      "minLength": 1
+    },
+    "nullableId": {
+      "type": [
+        "string",
+        "integer",
+        "null"
+      ]
+    },
+    "nullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tokenCount": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "timestamp": {
+      "description": "ISO 8601 string, or epoch seconds/milliseconds/microseconds/nanoseconds.",
+      "type": [
+        "string",
+        "number"
+      ]
+    },
+    "fingerprint": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "fingerprintList": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "segment": {
+      "type": "object",
+      "properties": {
+        "fingerprint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "description": "INPUT-ONLY. Hashed, then discarded."
+        },
+        "kind": {
+          "enum": [
+            "system",
+            "instructions",
+            "tools_schema",
+            "user",
+            "assistant_output",
+            "tool_result",
+            "document",
+            "agent_response",
+            "retrieved_context",
+            "history",
+            "other"
+          ]
+        },
+        "tokens": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "tokens_estimated": {
+          "type": "boolean"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "fingerprint"
+          ]
+        },
+        {
+          "required": [
+            "text"
+          ]
+        }
+      ]
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "trace_id": {
+      "$ref": "#/$defs/id"
+    },
+    "span_id": {
+      "$ref": "#/$defs/id"
+    },
+    "parent_span_id": {
+      "$ref": "#/$defs/nullableId"
+    },
+    "session_id": {
+      "$ref": "#/$defs/nullableId"
+    },
+    "workflow_id": {
+      "$ref": "#/$defs/nullableId"
+    },
+    "operation_id": {
+      "$ref": "#/$defs/nullableId"
+    },
+    "event_type": {
+      "description": "Canonical event type or a documented alias.",
+      "enum": [
+        "agent_run",
+        "delegation",
+        "llm_call",
+        "tool_call",
+        "retrieval",
+        "planning",
+        "validation",
+        "http_request",
+        "state_transition",
+        "completion_signal",
+        "other",
+        "agent",
+        "invoke_agent",
+        "invoke_workflow",
+        "workflow",
+        "delegate",
+        "handoff",
+        "llm",
+        "generation",
+        "chat",
+        "completion",
+        "tool",
+        "function",
+        "execute_tool",
+        "retriever",
+        "search",
+        "plan",
+        "http",
+        "transport",
+        "state",
+        "termination"
+      ]
+    },
+    "timestamp": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "end_timestamp": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "agent_name": {
+      "$ref": "#/$defs/nullableString"
+    },
+    "target_agent_name": {
+      "$ref": "#/$defs/nullableString"
+    },
+    "framework_name": {
+      "$ref": "#/$defs/nullableString"
+    },
+    "model_provider": {
+      "$ref": "#/$defs/nullableString"
+    },
+    "model_name": {
+      "$ref": "#/$defs/nullableString"
+    },
+    "execution_attempt": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "execution_depth": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "retry_layer": {
+      "enum": [
+        "application",
+        "framework",
+        "transport",
+        null
+      ]
+    },
+    "purpose": {
+      "$ref": "#/$defs/nullableString"
+    },
+    "tool_name": {
+      "$ref": "#/$defs/nullableString"
+    },
+    "tool_arguments_fingerprint": {
+      "$ref": "#/$defs/fingerprint"
+    },
+    "tool_result_fingerprint": {
+      "$ref": "#/$defs/fingerprint"
+    },
+    "tool_result_tokens": {
+      "$ref": "#/$defs/tokenCount"
+    },
+    "task_fingerprint": {
+      "$ref": "#/$defs/fingerprint"
+    },
+    "prompt_fingerprint": {
+      "$ref": "#/$defs/fingerprint"
+    },
+    "output_fingerprint": {
+      "$ref": "#/$defs/fingerprint"
+    },
+    "state_fingerprint": {
+      "$ref": "#/$defs/fingerprint"
+    },
+    "corpus_fingerprint": {
+      "$ref": "#/$defs/fingerprint"
+    },
+    "document_ids": {
+      "$ref": "#/$defs/fingerprintList"
+    },
+    "document_fingerprints": {
+      "$ref": "#/$defs/fingerprintList"
+    },
+    "consumed_fingerprints": {
+      "$ref": "#/$defs/fingerprintList"
+    },
+    "prompt_segments": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/segment"
+      }
+    },
+    "status": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "error_type": {
+      "$ref": "#/$defs/nullableString"
+    },
+    "error_signature": {
+      "$ref": "#/$defs/nullableString"
+    },
+    "input_tokens": {
+      "$ref": "#/$defs/tokenCount"
+    },
+    "output_tokens": {
+      "$ref": "#/$defs/tokenCount"
+    },
+    "cached_input_tokens": {
+      "$ref": "#/$defs/tokenCount"
+    },
+    "cache_write_input_tokens": {
+      "$ref": "#/$defs/tokenCount"
+    },
+    "reasoning_tokens": {
+      "$ref": "#/$defs/tokenCount"
+    },
+    "task_state": {
+      "type": [
+        "string",
+        "object",
+        "null"
+      ]
+    },
+    "task_completion_status": {
+      "enum": [
+        "not_started",
+        "in_progress",
+        "completed",
+        "failed",
+        "cancelled",
+        "unknown",
+        null
+      ]
+    },
+    "attributes": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "usage": {
+      "description": "INPUT-ONLY. Provider usage object (OpenAI-style or Anthropic-style). Converted to the token fields above.",
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "tool_arguments": {
+      "description": "INPUT-ONLY. Hashed, then discarded."
+    },
+    "tool_result": {
+      "description": "INPUT-ONLY. Hashed, then discarded."
+    },
+    "prompt_text": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "INPUT-ONLY. Hashed, then discarded."
+    },
+    "prompt_messages": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "description": "INPUT-ONLY. List of {role, content}. Converted to prompt_segments, then discarded."
+    },
+    "output_text": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "INPUT-ONLY. Hashed, then discarded."
+    },
+    "task_text": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "INPUT-ONLY. Hashed into task_fingerprint, then discarded."
+    },
+    "documents": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "description": "INPUT-ONLY. List of {id, content | fingerprint, tokens}. Converted to document_ids and document_fingerprints."
+    },
+    "error_message": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "INPUT-ONLY. Normalized and hashed into error_signature, then discarded."
+    },
+    "error": {
+      "type": [
+        "object",
+        "string",
+        "null"
+      ],
+      "description": "INPUT-ONLY. {type, message} or a message string."
+    }
+  }
+}

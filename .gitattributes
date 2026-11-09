@@ -1,0 +1,5 @@
+# Keep line endings identical on every OS. The generated traces, ground truth, schemas and docs are
+# compared byte-for-byte by tests, so Windows checkouts must not rewrite them to CRLF.
+* text=auto eol=lf
+*.png binary
+*.whl binary

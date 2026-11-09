@@ -1,0 +1,172 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+
+from manoj_agent_efficiency_inspector.cli.main import main
+from manoj_agent_efficiency_inspector.schema import SchemaValidator
+
+PRIMARY = "examples/multi_agent_research_loop.json"
+NORMAL = "examples/normal_execution.json"
+
+
+def run(capsys, *argv):
+    code = main([str(a) for a in argv])
+    out = capsys.readouterr()
+    return code, out.out, out.err
+
+
+def test_analyze_text_is_the_default_and_succeeds(capsys, project_root, pricing_path):
+    code, out, _ = run(capsys, "analyze", project_root / PRIMARY, "--pricing", pricing_path)
+    assert code == 0 and "AEI-006" in out and "USD 0.192756" in out and "no LLM used" in out
+
+
+def test_analyze_json_validates_and_matches_known_totals(capsys, project_root, pricing_path):
+    code, out, _ = run(capsys, "analyze", project_root / PRIMARY, "--format", "json", "--pricing", pricing_path)
+    report = json.loads(out)
+    assert code == 0 and SchemaValidator("report").errors(report) == []
+    tokens = report["token_consumption"]
+    assert (tokens["input_tokens"], tokens["output_tokens"], tokens["cached_input_tokens"], tokens["llm_requests"]) == (113200, 3800, 4200, 16)
+    assert tokens["estimated_avoidable_tokens"]["total_tokens"] == 58440
+    assert {f["rule_id"] for f in report["findings"]} == {"AEI-003", "AEI-004", "AEI-006", "AEI-011"}
+
+
+@pytest.mark.parametrize("fmt, needle", [("markdown", "## Execution overview"), ("html", "report-data"), ("sarif", '"version": "2.1.0"'), ("github", "::error title=AEI-006")])
+def test_other_formats(capsys, project_root, fmt, needle):
+    code, out, _ = run(capsys, "analyze", project_root / PRIMARY, "--format", fmt)
+    assert code == 0 and needle in out
+
+
+def test_analyze_to_file_and_per_trace_directory(capsys, project_root, tmp_path):
+    out_file = tmp_path / "r.md"
+    assert run(capsys, "analyze", project_root / PRIMARY, "--format", "markdown", "-o", out_file)[0] == 0
+    assert out_file.read_text(encoding="utf-8").startswith("# Agent efficiency report")
+    out_dir = tmp_path / "per-trace"
+    code, _, err = run(capsys, "analyze", project_root / "examples", "--format", "json", "--output-dir", out_dir)
+    assert code == 0 and len(list(out_dir.glob("*.json"))) == 4 and "wrote 4 report(s)" in err
+
+
+def test_directory_analysis_yields_a_batch_report(capsys, project_root):
+    code, out, _ = run(capsys, "analyze", project_root / "benchmarks" / "synthetic_traces", "--format", "json")
+    batch = json.loads(out)
+    assert code == 0 and batch["batch"] is True and batch["summary"]["traces"] == 23
+    assert SchemaValidator("report").errors(batch) == []
+
+
+def test_fail_on_sets_the_exit_code_for_ci(capsys, project_root):
+    assert run(capsys, "analyze", project_root / PRIMARY, "--format", "github", "--fail-on", "high")[0] == 1
+    assert run(capsys, "analyze", project_root / PRIMARY, "--format", "github", "--fail-on", "critical")[0] == 0
+    assert run(capsys, "analyze", project_root / NORMAL, "--format", "github", "--fail-on", "low")[0] == 0
+
+
+def test_min_severity_hides_lower_findings(capsys, project_root):
+    _, out, _ = run(capsys, "analyze", project_root / PRIMARY, "--format", "json", "--min-severity", "high")
+    assert {f["severity"] for f in json.loads(out)["findings"]} <= {"high", "critical"}
+
+
+def test_errors_exit_with_status_two(capsys, tmp_path):
+    code, _, err = run(capsys, "analyze", tmp_path / "missing.json")
+    assert code == 2 and "error:" in err
+    bad = tmp_path / "bad.json"
+    bad.write_text("{}", encoding="utf-8")
+    assert run(capsys, "analyze", bad)[0] == 2
+    assert run(capsys, "analyze", NORMAL, "--config", tmp_path / "none.yaml")[0] == 2
+
+
+def test_compare_command(capsys, project_root, pricing_path):
+    code, out, _ = run(capsys, "compare", project_root / "benchmarks/synthetic_traces/multi_agent_research_loop.json", project_root / "benchmarks/synthetic_traces/multi_agent_research_optimized.json", "--pricing", pricing_path)
+    assert code == 0 and "BASELINE vs OPTIMIZED" in out and "AEI-006" in out
+    code, out, _ = run(capsys, "compare", project_root / "benchmarks/synthetic_traces/multi_agent_research_loop.json", project_root / "benchmarks/synthetic_traces/multi_agent_research_optimized.json", "--format", "json")
+    assert json.loads(out)["findings"]["resolved"]
+
+
+def test_rules_list_and_show(capsys):
+    code, out, _ = run(capsys, "rules", "list")
+    assert code == 0 and all(f"AEI-{n:03d}" in out for n in range(1, 13))
+    _, out, _ = run(capsys, "rules", "list", "--format", "json")
+    assert len(json.loads(out)) == 12
+    _, out, _ = run(capsys, "rules", "show", "aei-003")
+    assert json.loads(out)["rule_id"] == "AEI-003"
+    assert run(capsys, "rules", "show", "AEI-404")[0] == 2
+
+
+def test_config_validate_default_example_and_invalid(capsys, tmp_path, project_root):
+    good = tmp_path / "good.yaml"
+    good.write_text(run(capsys, "config", "default")[1], encoding="utf-8")
+    code, out, _ = run(capsys, "config", "validate", good)
+    assert code == 0 and "OK" in out
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(yaml.safe_dump({"rules": {"AEI-003": {"min_repeets": 3}, "AEI-777": {}}}), encoding="utf-8")
+    code, out, _ = run(capsys, "config", "validate", bad)
+    assert code == 2 and "INVALID" in out and "unknown threshold" in out and "unknown rule id" in out
+    pricing = tmp_path / "pricing.yaml"
+    pricing.write_text(run(capsys, "config", "pricing-example")[1], encoding="utf-8")
+    assert run(capsys, "config", "validate", pricing)[0] == 0
+
+
+def test_validate_command_reports_invalid_events(capsys, tmp_path, project_root):
+    assert run(capsys, "validate", project_root / PRIMARY)[0] == 0
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text(json.dumps({"trace_id": "t", "span_id": "s", "event_type": "llm_call"}) + "\n", encoding="utf-8")
+    code, out, _ = run(capsys, "validate", bad)
+    assert code == 2 and "1 invalid" in out
+
+
+def test_dashboard_command(capsys, project_root, tmp_path):
+    target = tmp_path / "dash.html"
+    assert run(capsys, "dashboard", project_root / "benchmarks" / "synthetic_traces", "-o", target)[0] == 0
+    html = target.read_text(encoding="utf-8")
+    assert "Agent efficiency dashboard" in html and "report-data" in html
+
+
+def test_schema_export_writes_four_schemas(capsys, tmp_path):
+    assert run(capsys, "schema", "--out", tmp_path / "schemas")[0] == 0
+    assert sorted(p.name for p in (tmp_path / "schemas").iterdir()) == ["config.schema.json", "event.schema.json", "finding.schema.json", "report.schema.json"]
+
+
+def test_monitor_replay_runs_the_live_engine(capsys, project_root, tmp_path):
+    alerts = tmp_path / "alerts.jsonl"
+    reports = tmp_path / "reports"
+    code, out, err = run(capsys, "monitor", "--replay", project_root / PRIMARY, "--alerts-jsonl", alerts, "--report-dir", reports)
+    assert code == 0 and "AEI-006" in out and "finalized 1 trace(s)" in err
+    assert alerts.exists() and len(list(reports.glob("*.json"))) == 1
+
+
+def test_monitor_refuses_remote_binding_and_listens_locally(capsys):
+    assert run(capsys, "monitor", "--endpoint", "0.0.0.0:0")[0] == 2
+    code, _, err = run(capsys, "monitor", "--endpoint", "127.0.0.1:0", "--duration", "0.2")
+    assert code == 0 and "listening for OTLP/JSON" in err
+
+
+def test_structured_logging_is_json_on_stderr_and_carries_no_content(capsys, project_root):
+    code, out, err = run(capsys, "--log-level", "info", "--log-format", "json", "monitor", "--replay", project_root / PRIMARY)
+    assert code == 0
+    records = [json.loads(line) for line in err.splitlines() if line.startswith("{")]
+    assert {"ts", "level", "logger", "message"} <= set(records[0])
+    finalized = next(r for r in records if r["message"] == "trace finalized")
+    assert finalized["complete"] is True and finalized["trace_id"] == "trace-research-loop-001"
+    assert any(r["message"] == "alert" and r["rule_id"] == "AEI-006" for r in records)
+    assert "search_docs" not in err  # ids, counts and rule names only
+
+
+def test_default_logging_is_quiet(capsys, project_root):
+    code, _, err = run(capsys, "analyze", project_root / NORMAL, "--format", "json")
+    assert code == 0 and err == ""
+
+
+def test_version_flag(capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--version"])
+    assert exit_info.value.code == 0 and "0.1.0" in capsys.readouterr().out
+
+
+def test_module_entry_point_runs(project_root):
+    import subprocess
+    import sys
+
+    result = subprocess.run([sys.executable, "-m", "manoj_agent_efficiency_inspector", "rules", "list", "--format", "json"], capture_output=True, text=True, cwd=project_root, env={"PYTHONPATH": str(project_root / "src"), "SYSTEMROOT": __import__("os").environ.get("SYSTEMROOT", "")})
+    assert result.returncode == 0 and len(json.loads(result.stdout)) == 12
+    assert Path(project_root / "pyproject.toml").exists()

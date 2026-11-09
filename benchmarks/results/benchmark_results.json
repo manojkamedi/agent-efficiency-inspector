@@ -1,0 +1,812 @@
+{
+  "tool_version": "0.1.0",
+  "python": "3.11.9",
+  "scenario_count": 23,
+  "targets_are_goals_not_achievements": {
+    "precision": 0.95,
+    "recall": 0.9,
+    "token_accounting_accuracy": 0.99,
+    "live_latency_seconds": 2.0
+  },
+  "detection": {
+    "scenarios": 23,
+    "expected_findings": 20,
+    "true_positives": 20,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "false_positive_rate": 0.0,
+    "false_positive_rate_basis": "0 false-positive (scenario, rule) pairs out of 257 negative pairs",
+    "span_level": {
+      "mean_precision": 1.0,
+      "mean_recall": 1.0
+    },
+    "status_correct": "20/20",
+    "insufficient_evidence": {
+      "expected": 1,
+      "reported_as_expected": 1,
+      "unexpected_insufficient_findings": 0
+    },
+    "per_rule": {
+      "AEI-001": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "AEI-002": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "AEI-003": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0
+      },
+      "AEI-004": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "AEI-005": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "AEI-006": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "AEI-007": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "AEI-008": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "AEI-009": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "AEI-010": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "AEI-011": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "AEI-012": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      }
+    },
+    "rules_covered_by_positive_scenarios": [
+      "AEI-001",
+      "AEI-002",
+      "AEI-003",
+      "AEI-004",
+      "AEI-005",
+      "AEI-006",
+      "AEI-007",
+      "AEI-008",
+      "AEI-009",
+      "AEI-010",
+      "AEI-011",
+      "AEI-012"
+    ],
+    "rules_without_a_positive_scenario": [],
+    "scenario_details": [
+      {
+        "scenario": "normal_success",
+        "matched": [],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "legit_transient_retry",
+        "matched": [],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "identical_tool_failure",
+        "matched": [
+          {
+            "rule_id": "AEI-003",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "recursive_agent",
+        "matched": [
+          {
+            "rule_id": "AEI-002",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "multi_agent_delegation_loop",
+        "matched": [
+          {
+            "rule_id": "AEI-006",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "repeated_document_retrieval",
+        "matched": [
+          {
+            "rule_id": "AEI-003",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "repeated_document_retrieval_optimized",
+        "matched": [],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "repeated_summarization",
+        "matched": [
+          {
+            "rule_id": "AEI-011",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "context_inflation",
+        "matched": [
+          {
+            "rule_id": "AEI-004",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "retry_multiplication",
+        "matched": [
+          {
+            "rule_id": "AEI-007",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "structured_output_retry",
+        "matched": [
+          {
+            "rule_id": "AEI-008",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "missing_termination",
+        "matched": [
+          {
+            "rule_id": "AEI-010",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "long_running_progress",
+        "matched": [],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "multi_agent_research_loop",
+        "matched": [
+          {
+            "rule_id": "AEI-006",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          },
+          {
+            "rule_id": "AEI-006",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          },
+          {
+            "rule_id": "AEI-003",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          },
+          {
+            "rule_id": "AEI-011",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          },
+          {
+            "rule_id": "AEI-004",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "multi_agent_research_optimized",
+        "matched": [],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "repeated_search_corpus_changed",
+        "matched": [],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "blind_retry",
+        "matched": [
+          {
+            "rule_id": "AEI-001",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "self_correction_cycling",
+        "matched": [
+          {
+            "rule_id": "AEI-005",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "unproductive_planning",
+        "matched": [
+          {
+            "rule_id": "AEI-009",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "hidden_sdk_retries",
+        "matched": [
+          {
+            "rule_id": "AEI-012",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "incomplete_trace_loop",
+        "matched": [
+          {
+            "rule_id": "AEI-003",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "provisional"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "missing_usage_loop",
+        "matched": [
+          {
+            "rule_id": "AEI-003",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
+          }
+        ],
+        "missed": [],
+        "unexpected": []
+      },
+      {
+        "scenario": "context_inflation_no_segments",
+        "matched": [],
+        "missed": [],
+        "unexpected": []
+      }
+    ],
+    "all_rules_seen": [
+      "AEI-001",
+      "AEI-002",
+      "AEI-003",
+      "AEI-004",
+      "AEI-005",
+      "AEI-006",
+      "AEI-007",
+      "AEI-008",
+      "AEI-009",
+      "AEI-010",
+      "AEI-011",
+      "AEI-012"
+    ]
+  },
+  "accounting": {
+    "token_pairs_checked": 92,
+    "token_pairs_exact": 92,
+    "token_accounting_accuracy": 1.0,
+    "cost_scenarios_checked": 21,
+    "cost_exact_matches": 21,
+    "cost_max_abs_error": 0.0,
+    "unknown_usage_scenarios_correctly_flagged": "2/2",
+    "avoidable_estimate_vs_truth": {
+      "scenario": "multi_agent_research_loop",
+      "baseline": "single cycle: cycles 2..4 of research and summarization removed, plus duplicate documents inside orchestrator prompts",
+      "truth": {
+        "input_tokens": 56400,
+        "output_tokens": 2040,
+        "cost": 0.08323627
+      },
+      "reported": {
+        "input_tokens": 56400,
+        "output_tokens": 2040,
+        "cost": 0.08323626745008371
+      },
+      "tokens_match": true,
+      "cost_abs_error": 2.549916292005072e-09
+    },
+    "note": "Truth is computed in benchmarks/common.py by plain arithmetic, independent of the analyzer. Avoidable truth encodes the same modeled baseline the analyzer documents."
+  },
+  "live": {
+    "eval_every_n_events": 5,
+    "expected_findings_alerted": 20,
+    "alert_latency_ms": {
+      "p50": 0.23,
+      "p95": 0.47,
+      "max": 0.743
+    },
+    "event_lag": {
+      "median": 0.0,
+      "max": 0
+    },
+    "alerts_raised_provisional_first": 1,
+    "incomplete_traces_stay_provisional": "1/1",
+    "target_seconds": 2.0,
+    "per_scenario": [
+      {
+        "scenario": "normal_success",
+        "alerts": 0,
+        "rules_alerted": []
+      },
+      {
+        "scenario": "legit_transient_retry",
+        "alerts": 0,
+        "rules_alerted": []
+      },
+      {
+        "scenario": "identical_tool_failure",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-003"
+        ]
+      },
+      {
+        "scenario": "recursive_agent",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-002"
+        ]
+      },
+      {
+        "scenario": "multi_agent_delegation_loop",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-006"
+        ]
+      },
+      {
+        "scenario": "repeated_document_retrieval",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-003"
+        ]
+      },
+      {
+        "scenario": "repeated_document_retrieval_optimized",
+        "alerts": 0,
+        "rules_alerted": []
+      },
+      {
+        "scenario": "repeated_summarization",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-011"
+        ]
+      },
+      {
+        "scenario": "context_inflation",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-004"
+        ]
+      },
+      {
+        "scenario": "retry_multiplication",
+        "alerts": 3,
+        "rules_alerted": [
+          "AEI-007",
+          "AEI-012"
+        ]
+      },
+      {
+        "scenario": "structured_output_retry",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-008"
+        ]
+      },
+      {
+        "scenario": "missing_termination",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-010"
+        ]
+      },
+      {
+        "scenario": "long_running_progress",
+        "alerts": 0,
+        "rules_alerted": []
+      },
+      {
+        "scenario": "multi_agent_research_loop",
+        "alerts": 6,
+        "rules_alerted": [
+          "AEI-003",
+          "AEI-004",
+          "AEI-006",
+          "AEI-011"
+        ]
+      },
+      {
+        "scenario": "multi_agent_research_optimized",
+        "alerts": 0,
+        "rules_alerted": []
+      },
+      {
+        "scenario": "repeated_search_corpus_changed",
+        "alerts": 0,
+        "rules_alerted": []
+      },
+      {
+        "scenario": "blind_retry",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-001"
+        ]
+      },
+      {
+        "scenario": "self_correction_cycling",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-005"
+        ]
+      },
+      {
+        "scenario": "unproductive_planning",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-009"
+        ]
+      },
+      {
+        "scenario": "hidden_sdk_retries",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-012"
+        ]
+      },
+      {
+        "scenario": "incomplete_trace_loop",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-003"
+        ]
+      },
+      {
+        "scenario": "missing_usage_loop",
+        "alerts": 1,
+        "rules_alerted": [
+          "AEI-003"
+        ]
+      },
+      {
+        "scenario": "context_inflation_no_segments",
+        "alerts": 0,
+        "rules_alerted": []
+      }
+    ],
+    "note": "Latency is processing time from ingesting the newest evidence span to emitting the alert, replayed in-process. Network and exporter delay are not included."
+  },
+  "optimized_vs_unoptimized": [
+    {
+      "baseline_scenario": "multi_agent_research_loop",
+      "optimized_scenario": "multi_agent_research_optimized",
+      "baseline": {
+        "traces": 1,
+        "llm_requests": 16,
+        "tool_calls": 4,
+        "input_tokens": 113200,
+        "output_tokens": 3800,
+        "usage_complete": true,
+        "cost": 0.192756,
+        "currency": "USD",
+        "successful_tasks": 0,
+        "outcome_unknown": 0,
+        "cost_per_successful_task": null,
+        "rules_triggered": [
+          "AEI-003",
+          "AEI-004",
+          "AEI-006",
+          "AEI-011"
+        ]
+      },
+      "optimized": {
+        "traces": 1,
+        "llm_requests": 4,
+        "tool_calls": 1,
+        "input_tokens": 12100,
+        "output_tokens": 950,
+        "usage_complete": true,
+        "cost": 0.017364,
+        "currency": "USD",
+        "successful_tasks": 1,
+        "outcome_unknown": 0,
+        "cost_per_successful_task": 0.017364,
+        "rules_triggered": []
+      },
+      "deltas": {
+        "llm_requests": {
+          "before": 16,
+          "after": 4,
+          "change": -12,
+          "change_pct": -75.0
+        },
+        "tool_calls": {
+          "before": 4,
+          "after": 1,
+          "change": -3,
+          "change_pct": -75.0
+        },
+        "total_tokens": {
+          "before": 117000,
+          "after": 13050,
+          "change": -103950,
+          "change_pct": -88.8
+        },
+        "cost": {
+          "before": 0.192756,
+          "after": 0.017364,
+          "change": -0.17539200000000002,
+          "change_pct": -91.0
+        },
+        "cost_per_successful_task": {
+          "before": null,
+          "after": 0.017364,
+          "change": null,
+          "change_pct": null
+        }
+      },
+      "cost_amplification": {
+        "value": 11.101,
+        "definition": "baseline run cost / optimized run cost (the optimized run is the documented baseline)"
+      },
+      "findings": {
+        "resolved": [
+          "AEI-003",
+          "AEI-004",
+          "AEI-006",
+          "AEI-011"
+        ],
+        "remaining": [],
+        "introduced": []
+      }
+    },
+    {
+      "baseline_scenario": "repeated_document_retrieval",
+      "optimized_scenario": "repeated_document_retrieval_optimized",
+      "baseline": {
+        "traces": 1,
+        "llm_requests": 5,
+        "tool_calls": 4,
+        "input_tokens": 5820,
+        "output_tokens": 480,
+        "usage_complete": true,
+        "cost": 0.001548,
+        "currency": "USD",
+        "successful_tasks": 1,
+        "outcome_unknown": 0,
+        "cost_per_successful_task": 0.001548,
+        "rules_triggered": [
+          "AEI-003"
+        ]
+      },
+      "optimized": {
+        "traces": 1,
+        "llm_requests": 2,
+        "tool_calls": 1,
+        "input_tokens": 2400,
+        "output_tokens": 270,
+        "usage_complete": true,
+        "cost": 0.000696,
+        "currency": "USD",
+        "successful_tasks": 1,
+        "outcome_unknown": 0,
+        "cost_per_successful_task": 0.000696,
+        "rules_triggered": []
+      },
+      "deltas": {
+        "llm_requests": {
+          "before": 5,
+          "after": 2,
+          "change": -3,
+          "change_pct": -60.0
+        },
+        "tool_calls": {
+          "before": 4,
+          "after": 1,
+          "change": -3,
+          "change_pct": -75.0
+        },
+        "total_tokens": {
+          "before": 6300,
+          "after": 2670,
+          "change": -3630,
+          "change_pct": -57.6
+        },
+        "cost": {
+          "before": 0.001548,
+          "after": 0.000696,
+          "change": -0.0008519999999999999,
+          "change_pct": -55.0
+        },
+        "cost_per_successful_task": {
+          "before": 0.001548,
+          "after": 0.000696,
+          "change": -0.0008519999999999999,
+          "change_pct": -55.0
+        }
+      },
+      "cost_amplification": {
+        "value": 2.224,
+        "definition": "baseline run cost / optimized run cost (the optimized run is the documented baseline)"
+      },
+      "findings": {
+        "resolved": [
+          "AEI-003"
+        ],
+        "remaining": [],
+        "introduced": []
+      }
+    }
+  ],
+  "limitations": [
+    "Scenarios were authored together with the rules; this measures regressions and consistency, not accuracy on real traces.",
+    "Ground truth for avoidable spend encodes the documented modeled baseline, not a measured optimized run.",
+    "Latency is in-process replay; it excludes exporter and network delay.",
+    "Precision and recall are per expected finding over 23 small scenarios; confidence intervals would be wide."
+  ],
+  "overhead": {
+    "runs": [
+      {
+        "events": 501,
+        "ingest_validate_normalize_seconds": 0.0174,
+        "analyze_seconds": 0.0057,
+        "analyze_ms_per_1000_events": 11.33,
+        "events_per_second_end_to_end": 21687
+      },
+      {
+        "events": 2001,
+        "ingest_validate_normalize_seconds": 0.0526,
+        "analyze_seconds": 0.026,
+        "analyze_ms_per_1000_events": 13.0,
+        "events_per_second_end_to_end": 25468
+      },
+      {
+        "events": 5001,
+        "ingest_validate_normalize_seconds": 0.1369,
+        "analyze_seconds": 0.0769,
+        "analyze_ms_per_1000_events": 15.38,
+        "events_per_second_end_to_end": 23392
+      }
+    ],
+    "note": "Single process, single thread, schema validation on. Timings vary by machine."
+  },
+  "targets_check": {
+    "precision": {
+      "target": 0.95,
+      "measured": 1.0,
+      "met": true
+    },
+    "recall": {
+      "target": 0.9,
+      "measured": 1.0,
+      "met": true
+    },
+    "token_accounting_accuracy": {
+      "target": 0.99,
+      "measured": 1.0,
+      "met": true
+    },
+    "live_latency_p95_seconds": {
+      "target": 2.0,
+      "measured": 0.0005,
+      "met": true
+    }
+  }
+}

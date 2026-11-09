@@ -1,0 +1,24 @@
+{
+  "scenario": "context_inflation_no_segments",
+  "description": "Input tokens grow nine-fold with no progress, but no prompt segment data exists. Replay cannot be confirmed: the analyzer must say so instead of guessing.",
+  "category": "insufficient",
+  "trace_file": "context_inflation_no_segments.json",
+  "expected_findings": [],
+  "expected_insufficient_evidence": [
+    "AEI-004"
+  ],
+  "tolerated_rules": [],
+  "task_success": false,
+  "trace_complete": true,
+  "tokens": {
+    "input_tokens": 28000,
+    "output_tokens": 1500,
+    "cached_input_tokens": 0,
+    "llm_requests": 6,
+    "tool_calls": 0
+  },
+  "cost": {
+    "currency": "USD",
+    "actual": 0.068
+  }
+}

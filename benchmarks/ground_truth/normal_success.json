@@ -1,0 +1,22 @@
+{
+  "scenario": "normal_success",
+  "description": "A short, efficient run: three model calls, two distinct tool calls, completion.",
+  "category": "negative",
+  "trace_file": "normal_success.json",
+  "expected_findings": [],
+  "expected_insufficient_evidence": [],
+  "tolerated_rules": [],
+  "task_success": true,
+  "trace_complete": true,
+  "tokens": {
+    "input_tokens": 4500,
+    "output_tokens": 470,
+    "cached_input_tokens": 0,
+    "llm_requests": 3,
+    "tool_calls": 2
+  },
+  "cost": {
+    "currency": "USD",
+    "actual": 0.01276
+  }
+}

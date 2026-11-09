@@ -1,0 +1,101 @@
+{
+  "scenario": "multi_agent_research_loop",
+  "description": "Orchestrator re-delegates the same research and summarization tasks four times with no new requirement; identical search arguments, identical documents, unchanged state, growing context.",
+  "category": "positive",
+  "trace_file": "multi_agent_research_loop.json",
+  "expected_findings": [
+    {
+      "rule_id": "AEI-006",
+      "status": "confirmed",
+      "span_ids": [
+        "del003",
+        "del013",
+        "del023",
+        "del033",
+        "run004",
+        "run014",
+        "run024",
+        "run034"
+      ],
+      "note": "orchestrator -> research, task unchanged"
+    },
+    {
+      "rule_id": "AEI-006",
+      "status": "confirmed",
+      "span_ids": [
+        "del007",
+        "del017",
+        "del027",
+        "del037",
+        "run008",
+        "run018",
+        "run028",
+        "run038"
+      ],
+      "note": "orchestrator -> summarizer, task unchanged"
+    },
+    {
+      "rule_id": "AEI-003",
+      "status": "confirmed",
+      "span_ids": [
+        "tool006",
+        "tool016",
+        "tool026",
+        "tool036"
+      ],
+      "note": "search_docs repeated with identical arguments and results"
+    },
+    {
+      "rule_id": "AEI-011",
+      "status": "confirmed",
+      "span_ids": [
+        "llm009",
+        "llm019",
+        "llm029",
+        "llm039"
+      ],
+      "note": "the same five documents summarized four times"
+    },
+    {
+      "rule_id": "AEI-004",
+      "status": "confirmed",
+      "span_ids": [
+        "llm020",
+        "llm022",
+        "llm030",
+        "llm032",
+        "llm040"
+      ],
+      "note": "orchestrator prompts carry the same documents more than once"
+    }
+  ],
+  "expected_insufficient_evidence": [],
+  "tolerated_rules": [],
+  "task_success": false,
+  "trace_complete": true,
+  "tokens": {
+    "input_tokens": 113200,
+    "output_tokens": 3800,
+    "cached_input_tokens": 4200,
+    "llm_requests": 16,
+    "tool_calls": 4
+  },
+  "cost": {
+    "currency": "USD",
+    "actual": 0.192756
+  },
+  "avoidable": {
+    "input_tokens": 56400,
+    "output_tokens": 2040,
+    "total_tokens": 58440,
+    "cost": 0.08323627,
+    "baseline": "single cycle: cycles 2..4 of research and summarization removed, plus duplicate documents inside orchestrator prompts"
+  },
+  "details": {
+    "delegation_cycles": 4,
+    "repeated_delegations_research": 3,
+    "duplicated_retrieval_operations": 3,
+    "repeated_summarization_calls": 3,
+    "total_llm_requests": 16
+  }
+}

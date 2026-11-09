@@ -1,0 +1,188 @@
+{
+  "schema_version": "1.0",
+  "trace_id": "trace-normal-001",
+  "framework_name": "custom-python",
+  "events": [
+    {
+      "trace_id": "trace-normal-001",
+      "span_id": "run001",
+      "event_type": "agent_run",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "framework_name": "custom-python",
+      "workflow_id": "support-assistant",
+      "agent_name": "assistant",
+      "end_timestamp": "2026-01-15T10:00:04Z"
+    },
+    {
+      "trace_id": "trace-normal-001",
+      "span_id": "llm002",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "support-assistant",
+      "agent_name": "assistant",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "route",
+      "input_tokens": 900,
+      "output_tokens": 120,
+      "prompt_segments": [
+        {
+          "fingerprint": "cfa1a3cff43f8fde",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "9ed35708e7c3343c",
+          "kind": "user",
+          "tokens": 500
+        }
+      ],
+      "output_fingerprint": "aee3d30407ccfb32",
+      "end_timestamp": "2026-01-15T10:00:01Z"
+    },
+    {
+      "trace_id": "trace-normal-001",
+      "span_id": "tool003",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T10:00:01Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "support-assistant",
+      "agent_name": "assistant",
+      "tool_name": "lookup_order",
+      "tool_arguments_fingerprint": "203357d51bf6c214",
+      "status": "ok",
+      "tool_result_fingerprint": "f9972a871714be27",
+      "end_timestamp": "2026-01-15T10:00:01.500000Z"
+    },
+    {
+      "trace_id": "trace-normal-001",
+      "span_id": "st004",
+      "event_type": "state_transition",
+      "timestamp": "2026-01-15T10:00:01.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "support-assistant",
+      "agent_name": "assistant",
+      "task_state": "order_found",
+      "end_timestamp": "2026-01-15T10:00:01.500000Z"
+    },
+    {
+      "trace_id": "trace-normal-001",
+      "span_id": "llm005",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:01.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "support-assistant",
+      "agent_name": "assistant",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "route",
+      "input_tokens": 1500,
+      "output_tokens": 150,
+      "prompt_segments": [
+        {
+          "fingerprint": "cfa1a3cff43f8fde",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "9ed35708e7c3343c",
+          "kind": "user",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "852dce4d8fdb07f1",
+          "kind": "tool_result",
+          "tokens": 600
+        }
+      ],
+      "output_fingerprint": "609d51837c7fc306",
+      "end_timestamp": "2026-01-15T10:00:02.500000Z"
+    },
+    {
+      "trace_id": "trace-normal-001",
+      "span_id": "tool006",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T10:00:02.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "support-assistant",
+      "agent_name": "assistant",
+      "tool_name": "get_tracking",
+      "tool_arguments_fingerprint": "20b22e4a33596856",
+      "status": "ok",
+      "tool_result_fingerprint": "8f06ec08cc2bf5fd",
+      "end_timestamp": "2026-01-15T10:00:03Z"
+    },
+    {
+      "trace_id": "trace-normal-001",
+      "span_id": "st007",
+      "event_type": "state_transition",
+      "timestamp": "2026-01-15T10:00:03Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "support-assistant",
+      "agent_name": "assistant",
+      "task_state": "tracking_found",
+      "end_timestamp": "2026-01-15T10:00:03Z"
+    },
+    {
+      "trace_id": "trace-normal-001",
+      "span_id": "llm008",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:03Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "support-assistant",
+      "agent_name": "assistant",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "final_answer",
+      "input_tokens": 2100,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "cfa1a3cff43f8fde",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "9ed35708e7c3343c",
+          "kind": "user",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "852dce4d8fdb07f1",
+          "kind": "tool_result",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "be6355cedc8f1506",
+          "kind": "tool_result",
+          "tokens": 600
+        }
+      ],
+      "output_fingerprint": "b2437a6aa53010b7",
+      "end_timestamp": "2026-01-15T10:00:04Z"
+    },
+    {
+      "trace_id": "trace-normal-001",
+      "span_id": "done009",
+      "event_type": "completion_signal",
+      "timestamp": "2026-01-15T10:00:04Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "support-assistant",
+      "agent_name": "assistant",
+      "task_completion_status": "completed",
+      "status": "ok",
+      "end_timestamp": "2026-01-15T10:00:04Z"
+    }
+  ],
+  "workflow_id": "support-assistant",
+  "description": "A short, efficient run: three model calls, two distinct tool calls, completion."
+}

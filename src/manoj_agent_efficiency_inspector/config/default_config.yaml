@@ -1,0 +1,44 @@
+# Manoj Agent Efficiency Inspector: annotated default configuration.
+# Every key is optional. Copy this file to manoj-inspector.yaml in your project to use it.
+version: 1
+
+normalization:
+  # Salt mixed into every fingerprint. Set one if traces leave your machine, so that short
+  # or guessable inputs (search queries, enums) cannot be recovered by hashing candidates.
+  fingerprint_salt: ""
+  case_insensitive_args: false      # treat "Foo" and "foo" tool arguments as equivalent
+  extra_volatile_keys: []           # argument keys ignored when fingerprinting (request ids, ...)
+  redact_patterns: []               # extra regexes redacted from retained attribute strings
+
+analysis:
+  severity_escalation_ratio: 0.4    # severity goes up one level when avoidable tokens >= 40% of total
+  replay_kinds:                     # prompt segment kinds whose repetition counts as replay
+    - tool_result
+    - document
+    - retrieved_context
+    - agent_response
+    - assistant_output
+    - history
+
+# Per-rule overrides. Run `manoj-inspector rules list` for every threshold and its default.
+rules:
+  AEI-003:
+    min_repeats: 3
+    freshness_windows: {}           # e.g. {get_price: 60} treats calls >60 s apart as legitimate refreshes
+  # AEI-010:
+  #   enabled: false
+
+# Pricing is intentionally empty: the engine never hardcodes a price.
+# See pricing.example.yaml for the format, then point to your own rate card with --pricing.
+# pricing: {}
+
+reporting:
+  max_span_ids_per_finding: 60
+  show_fingerprints: true
+
+monitor:
+  eval_every_n_events: 5
+  idle_timeout_seconds: 120
+  retention_seconds: 3600
+  max_traces: 500
+  max_events_per_trace: 20000

@@ -1,0 +1,1632 @@
+{
+  "schema_version": "1.0",
+  "trace_id": "trace-long-running-001",
+  "framework_name": "custom-python",
+  "events": [
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "run001",
+      "event_type": "agent_run",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "framework_name": "custom-python",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "end_timestamp": "2026-01-15T12:20:23Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm002",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 700,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        }
+      ],
+      "output_fingerprint": "fb7d834fc833a546",
+      "task_state": "analysis-stage-1",
+      "end_timestamp": "2026-01-15T10:00:01Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool003",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T10:00:01Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "6e1f5e8f1168a66b",
+      "status": "ok",
+      "tool_result_fingerprint": "86e66114140fad82",
+      "end_timestamp": "2026-01-15T10:00:01.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm004",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:10:01.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 1400,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "673a1094ba6668e7",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "3ad500495edc783e",
+          "kind": "assistant_output",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "ebf2c1c814e98991",
+      "task_state": "analysis-stage-2",
+      "end_timestamp": "2026-01-15T10:10:02.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool005",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T10:10:02.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "6fcceaf415e5f933",
+      "status": "ok",
+      "tool_result_fingerprint": "92fb29ab16553ec5",
+      "end_timestamp": "2026-01-15T10:10:03Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm006",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:20:03Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 2100,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "673a1094ba6668e7",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "3ad500495edc783e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "564e22021323d96c",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "448943e5d1da5d3b",
+          "kind": "assistant_output",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "625c92eecad3d9d2",
+      "task_state": "analysis-stage-3",
+      "end_timestamp": "2026-01-15T10:20:04Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool007",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T10:20:04Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "a52e2424cfefd674",
+      "status": "ok",
+      "tool_result_fingerprint": "be763264716aaa37",
+      "end_timestamp": "2026-01-15T10:20:04.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool008",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T10:20:04.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "job_status",
+      "tool_arguments_fingerprint": "50638be4bbf09327",
+      "status": "ok",
+      "tool_result_fingerprint": "718725862f042d35",
+      "end_timestamp": "2026-01-15T10:20:05Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm009",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:30:05Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 2800,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "673a1094ba6668e7",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "3ad500495edc783e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "564e22021323d96c",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "448943e5d1da5d3b",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c890587abad5e080",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "f4c903719cf9e843",
+          "kind": "assistant_output",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "6a97c368c7f87bcc",
+      "task_state": "analysis-stage-4",
+      "end_timestamp": "2026-01-15T10:30:06Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool010",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T10:30:06Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "208b39be5c5bc10a",
+      "status": "ok",
+      "tool_result_fingerprint": "50db03816712735f",
+      "end_timestamp": "2026-01-15T10:30:06.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm011",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:40:06.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 3500,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "673a1094ba6668e7",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "3ad500495edc783e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "564e22021323d96c",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "448943e5d1da5d3b",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c890587abad5e080",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "f4c903719cf9e843",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "18a9db47fee0db0b",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "ed9f9dd07a329208",
+          "kind": "assistant_output",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "ea3e023cbf2a20cc",
+      "task_state": "analysis-stage-5",
+      "end_timestamp": "2026-01-15T10:40:07.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool012",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T10:40:07.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "837ad20281a78d46",
+      "status": "ok",
+      "tool_result_fingerprint": "159d7b803aade2cd",
+      "end_timestamp": "2026-01-15T10:40:08Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm013",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:50:08Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 4200,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "673a1094ba6668e7",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "3ad500495edc783e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "564e22021323d96c",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "448943e5d1da5d3b",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c890587abad5e080",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "f4c903719cf9e843",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "18a9db47fee0db0b",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "ed9f9dd07a329208",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "d5aedf0e87748fe3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b6cce821885a8d00",
+          "kind": "assistant_output",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "89da65e8aed1b243",
+      "task_state": "analysis-stage-6",
+      "end_timestamp": "2026-01-15T10:50:09Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool014",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T10:50:09Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "f51783d3100f3579",
+      "status": "ok",
+      "tool_result_fingerprint": "e4aeb91bc3d1e717",
+      "end_timestamp": "2026-01-15T10:50:09.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool015",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T10:50:09.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "job_status",
+      "tool_arguments_fingerprint": "50638be4bbf09327",
+      "status": "ok",
+      "tool_result_fingerprint": "29a106362a7bb102",
+      "end_timestamp": "2026-01-15T10:50:10Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm016",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T11:00:10Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 4900,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "673a1094ba6668e7",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "3ad500495edc783e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "564e22021323d96c",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "448943e5d1da5d3b",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c890587abad5e080",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "f4c903719cf9e843",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "18a9db47fee0db0b",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "ed9f9dd07a329208",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "d5aedf0e87748fe3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b6cce821885a8d00",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "85e4c36ba3c645d5",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b50e0c1698e27fca",
+          "kind": "assistant_output",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "5afd019d93b27320",
+      "task_state": "analysis-stage-7",
+      "end_timestamp": "2026-01-15T11:00:11Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool017",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T11:00:11Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "dee6ac3703289744",
+      "status": "ok",
+      "tool_result_fingerprint": "189dca66c461e972",
+      "end_timestamp": "2026-01-15T11:00:11.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm018",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T11:10:11.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 5600,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "673a1094ba6668e7",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "3ad500495edc783e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "564e22021323d96c",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "448943e5d1da5d3b",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c890587abad5e080",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "f4c903719cf9e843",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "18a9db47fee0db0b",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "ed9f9dd07a329208",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "d5aedf0e87748fe3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b6cce821885a8d00",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "85e4c36ba3c645d5",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b50e0c1698e27fca",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "246f3b59db0bc7bc",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "6bc03b4fae1ddc26",
+          "kind": "assistant_output",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "769784b21cf1d993",
+      "task_state": "analysis-stage-8",
+      "end_timestamp": "2026-01-15T11:10:12.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool019",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T11:10:12.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "5fd3b293f9ee6ac7",
+      "status": "ok",
+      "tool_result_fingerprint": "3ce2700d50cdd67a",
+      "end_timestamp": "2026-01-15T11:10:13Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm020",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T11:20:13Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 6300,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "673a1094ba6668e7",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "3ad500495edc783e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "564e22021323d96c",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "448943e5d1da5d3b",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c890587abad5e080",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "f4c903719cf9e843",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "18a9db47fee0db0b",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "ed9f9dd07a329208",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "d5aedf0e87748fe3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b6cce821885a8d00",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "85e4c36ba3c645d5",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b50e0c1698e27fca",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "246f3b59db0bc7bc",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "6bc03b4fae1ddc26",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c1d893f9ee16c8e3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "4111f7341c5d2194",
+          "kind": "assistant_output",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "8dc574fb2475572d",
+      "task_state": "analysis-stage-9",
+      "end_timestamp": "2026-01-15T11:20:14Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool021",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T11:20:14Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "534b836892057c7c",
+      "status": "ok",
+      "tool_result_fingerprint": "5611d01a6e55e304",
+      "end_timestamp": "2026-01-15T11:20:14.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool022",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T11:20:14.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "job_status",
+      "tool_arguments_fingerprint": "50638be4bbf09327",
+      "status": "ok",
+      "tool_result_fingerprint": "e863eeb7abc66bbf",
+      "end_timestamp": "2026-01-15T11:20:15Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm023",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T11:30:15Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 7000,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "673a1094ba6668e7",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "3ad500495edc783e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "564e22021323d96c",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "448943e5d1da5d3b",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c890587abad5e080",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "f4c903719cf9e843",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "18a9db47fee0db0b",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "ed9f9dd07a329208",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "d5aedf0e87748fe3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b6cce821885a8d00",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "85e4c36ba3c645d5",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b50e0c1698e27fca",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "246f3b59db0bc7bc",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "6bc03b4fae1ddc26",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c1d893f9ee16c8e3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "4111f7341c5d2194",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "23340b99b315b2f6",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "662046b8a8b5910e",
+          "kind": "assistant_output",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "d2ca15ec7f5a2639",
+      "task_state": "analysis-stage-10",
+      "end_timestamp": "2026-01-15T11:30:16Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool024",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T11:30:16Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "da65b7bf7d30d890",
+      "status": "ok",
+      "tool_result_fingerprint": "c473ab8c4e1f70ed",
+      "end_timestamp": "2026-01-15T11:30:16.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm025",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T11:40:16.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 7700,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "673a1094ba6668e7",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "3ad500495edc783e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "564e22021323d96c",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "448943e5d1da5d3b",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c890587abad5e080",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "f4c903719cf9e843",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "18a9db47fee0db0b",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "ed9f9dd07a329208",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "d5aedf0e87748fe3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b6cce821885a8d00",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "85e4c36ba3c645d5",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b50e0c1698e27fca",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "246f3b59db0bc7bc",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "6bc03b4fae1ddc26",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c1d893f9ee16c8e3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "4111f7341c5d2194",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "23340b99b315b2f6",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "662046b8a8b5910e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "faf68585ed6d3534",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "d597e4dd2bc16d4d",
+          "kind": "assistant_output",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "30a2ea34bbf2b5a1",
+      "task_state": "analysis-stage-11",
+      "end_timestamp": "2026-01-15T11:40:17.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool026",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T11:40:17.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "671405823cf34ea5",
+      "status": "ok",
+      "tool_result_fingerprint": "72474f8c80d0b1b1",
+      "end_timestamp": "2026-01-15T11:40:18Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm027",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T11:50:18Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 8400,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "673a1094ba6668e7",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "3ad500495edc783e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "564e22021323d96c",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "448943e5d1da5d3b",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c890587abad5e080",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "f4c903719cf9e843",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "18a9db47fee0db0b",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "ed9f9dd07a329208",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "d5aedf0e87748fe3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b6cce821885a8d00",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "85e4c36ba3c645d5",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b50e0c1698e27fca",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "246f3b59db0bc7bc",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "6bc03b4fae1ddc26",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c1d893f9ee16c8e3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "4111f7341c5d2194",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "23340b99b315b2f6",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "662046b8a8b5910e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "faf68585ed6d3534",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "d597e4dd2bc16d4d",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "8916d50a01c0c86b",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "44f90b6ac21253cf",
+          "kind": "assistant_output",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "b0b810119a81b136",
+      "task_state": "analysis-stage-12",
+      "end_timestamp": "2026-01-15T11:50:19Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool028",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T11:50:19Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "e227ac614f420a99",
+      "status": "ok",
+      "tool_result_fingerprint": "765c76dee6b15b41",
+      "end_timestamp": "2026-01-15T11:50:19.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool029",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T11:50:19.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "job_status",
+      "tool_arguments_fingerprint": "50638be4bbf09327",
+      "status": "ok",
+      "tool_result_fingerprint": "7538723541395b22",
+      "end_timestamp": "2026-01-15T11:50:20Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm030",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T12:00:20Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 9100,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "673a1094ba6668e7",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "3ad500495edc783e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "564e22021323d96c",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "448943e5d1da5d3b",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c890587abad5e080",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "f4c903719cf9e843",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "18a9db47fee0db0b",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "ed9f9dd07a329208",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "d5aedf0e87748fe3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b6cce821885a8d00",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "85e4c36ba3c645d5",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b50e0c1698e27fca",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "246f3b59db0bc7bc",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "6bc03b4fae1ddc26",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c1d893f9ee16c8e3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "4111f7341c5d2194",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "23340b99b315b2f6",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "662046b8a8b5910e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "faf68585ed6d3534",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "d597e4dd2bc16d4d",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "8916d50a01c0c86b",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "44f90b6ac21253cf",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "1e0cf3541d43890a",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "99c9be429c11c168",
+          "kind": "assistant_output",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "64a6e4d2c9b6fbd9",
+      "task_state": "analysis-stage-13",
+      "end_timestamp": "2026-01-15T12:00:21Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool031",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T12:00:21Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "f813aab3050c3e39",
+      "status": "ok",
+      "tool_result_fingerprint": "411ad299c779272c",
+      "end_timestamp": "2026-01-15T12:00:21.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "llm032",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T12:10:21.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "act",
+      "input_tokens": 9800,
+      "output_tokens": 200,
+      "prompt_segments": [
+        {
+          "fingerprint": "3b6ad4838b5ca480",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "ae0d87286b61d39a",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "673a1094ba6668e7",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "3ad500495edc783e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "564e22021323d96c",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "448943e5d1da5d3b",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c890587abad5e080",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "f4c903719cf9e843",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "18a9db47fee0db0b",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "ed9f9dd07a329208",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "d5aedf0e87748fe3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b6cce821885a8d00",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "85e4c36ba3c645d5",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "b50e0c1698e27fca",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "246f3b59db0bc7bc",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "6bc03b4fae1ddc26",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "c1d893f9ee16c8e3",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "4111f7341c5d2194",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "23340b99b315b2f6",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "662046b8a8b5910e",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "faf68585ed6d3534",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "d597e4dd2bc16d4d",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "8916d50a01c0c86b",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "44f90b6ac21253cf",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "1e0cf3541d43890a",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "99c9be429c11c168",
+          "kind": "assistant_output",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "4b3c4f1a26c84707",
+          "kind": "tool_result",
+          "tokens": 500
+        },
+        {
+          "fingerprint": "33044f4bddb474e6",
+          "kind": "assistant_output",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "5c51905489e17b6e",
+      "task_state": "analysis-stage-14",
+      "end_timestamp": "2026-01-15T12:10:22.500000Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "tool033",
+      "event_type": "tool_call",
+      "timestamp": "2026-01-15T12:10:22.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "tool_name": "run_query",
+      "tool_arguments_fingerprint": "de37a509a613f816",
+      "status": "ok",
+      "tool_result_fingerprint": "0ad0a6915d943dcc",
+      "end_timestamp": "2026-01-15T12:10:23Z"
+    },
+    {
+      "trace_id": "trace-long-running-001",
+      "span_id": "done034",
+      "event_type": "completion_signal",
+      "timestamp": "2026-01-15T12:20:23Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "analysis-agent",
+      "agent_name": "analyst",
+      "task_completion_status": "completed",
+      "status": "ok",
+      "end_timestamp": "2026-01-15T12:20:23Z"
+    }
+  ],
+  "workflow_id": "analysis-agent",
+  "description": "Fourteen steps over two hours with growing context, but every step produces a new result and a new state. A repeated job_status poll returns a different result each time. Legitimate: nothing should be flagged."
+}

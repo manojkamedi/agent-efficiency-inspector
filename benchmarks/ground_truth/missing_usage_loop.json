@@ -1,0 +1,30 @@
+{
+  "scenario": "missing_usage_loop",
+  "description": "A repeated search where the instrumentation reports no token usage. The loop is still found; tokens and cost must be reported as unknown, not as zero.",
+  "category": "positive",
+  "trace_file": "missing_usage_loop.json",
+  "expected_findings": [
+    {
+      "rule_id": "AEI-003",
+      "status": "confirmed",
+      "span_ids": [
+        "tool003",
+        "tool006",
+        "tool009",
+        "tool012"
+      ],
+      "note": "usage unknown, loop still visible from fingerprints"
+    }
+  ],
+  "expected_insufficient_evidence": [],
+  "tolerated_rules": [],
+  "task_success": false,
+  "trace_complete": true,
+  "tokens": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cached_input_tokens": 0,
+    "llm_requests": 4,
+    "tool_calls": 4
+  }
+}

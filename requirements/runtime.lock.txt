@@ -1,0 +1,11 @@
+# Exact runtime dependency versions the test suite was run against on 2026-11-09 (Python 3.11).
+# These are a reproducible reference, not minimums. pyproject.toml declares the supported ranges:
+#   jsonschema>=4.18, PyYAML>=6.0
+# Install with:  pip install -r requirements/runtime.lock.txt && pip install --no-deps .
+attrs==26.1.0
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+PyYAML==6.0.3
+referencing==0.37.0
+rpds-py==2026.9.1
+typing_extensions==4.16.0

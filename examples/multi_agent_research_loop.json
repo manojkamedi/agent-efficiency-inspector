@@ -1,0 +1,1514 @@
+{
+  "schema_version": "1.0",
+  "trace_id": "trace-research-loop-001",
+  "framework_name": "custom-python",
+  "events": [
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "run001",
+      "event_type": "agent_run",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "framework_name": "custom-python",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "status": "error",
+      "end_timestamp": "2026-01-15T10:00:24.900000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm002",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:00Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "route",
+      "input_tokens": 700,
+      "output_tokens": 150,
+      "prompt_segments": [
+        {
+          "fingerprint": "ae25457181b2c9fd",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "03316ac36d3b8cbd",
+          "kind": "user",
+          "tokens": 300
+        }
+      ],
+      "output_fingerprint": "24c140fbb265427a",
+      "end_timestamp": "2026-01-15T10:00:01.400000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "del003",
+      "event_type": "delegation",
+      "timestamp": "2026-01-15T10:00:01.400000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "target_agent_name": "research",
+      "task_fingerprint": "03316ac36d3b8cbd",
+      "end_timestamp": "2026-01-15T10:00:02.900000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "run004",
+      "event_type": "agent_run",
+      "timestamp": "2026-01-15T10:00:01.400000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "del003",
+      "workflow_id": "research-workflow",
+      "agent_name": "research",
+      "end_timestamp": "2026-01-15T10:00:02.900000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm005",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:01.400000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run004",
+      "workflow_id": "research-workflow",
+      "agent_name": "research",
+      "model_provider": "example_provider",
+      "model_name": "example-small",
+      "purpose": "formulate_query",
+      "input_tokens": 500,
+      "output_tokens": 80,
+      "prompt_segments": [
+        {
+          "fingerprint": "aa7ef9d34c550904",
+          "kind": "system",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "03316ac36d3b8cbd",
+          "kind": "user",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "11bfeb15389a5212",
+      "end_timestamp": "2026-01-15T10:00:02Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "tool006",
+      "event_type": "retrieval",
+      "timestamp": "2026-01-15T10:00:02Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run004",
+      "workflow_id": "research-workflow",
+      "agent_name": "research",
+      "tool_name": "search_docs",
+      "tool_arguments_fingerprint": "d9572abe9c9f6bc4",
+      "status": "ok",
+      "tool_result_fingerprint": "eea106116c476c17",
+      "document_ids": [
+        "doc-101",
+        "doc-102",
+        "doc-103",
+        "doc-104",
+        "doc-105"
+      ],
+      "document_fingerprints": [
+        "e3d82b79807a068c",
+        "cb142faf07c456a9",
+        "ab4596d908ddb302",
+        "8219a94cd484229b",
+        "c791363983ba0b33"
+      ],
+      "tool_result_tokens": 4500,
+      "corpus_fingerprint": "2b8228ffd8c33c45",
+      "end_timestamp": "2026-01-15T10:00:02.900000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "del007",
+      "event_type": "delegation",
+      "timestamp": "2026-01-15T10:00:02.900000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "target_agent_name": "summarizer",
+      "task_fingerprint": "a1762d6bc5e25f23",
+      "end_timestamp": "2026-01-15T10:00:04.700000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "run008",
+      "event_type": "agent_run",
+      "timestamp": "2026-01-15T10:00:02.900000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "del007",
+      "workflow_id": "research-workflow",
+      "agent_name": "summarizer",
+      "end_timestamp": "2026-01-15T10:00:04.700000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm009",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:02.900000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run008",
+      "workflow_id": "research-workflow",
+      "agent_name": "summarizer",
+      "model_provider": "example_provider",
+      "model_name": "example-small",
+      "purpose": "summarize",
+      "input_tokens": 4800,
+      "output_tokens": 600,
+      "prompt_segments": [
+        {
+          "fingerprint": "1e1ef3c38b5061ea",
+          "kind": "system",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "418f4268c67885c4",
+          "kind": "user",
+          "tokens": 100
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        }
+      ],
+      "output_fingerprint": "5459edb8b3217897",
+      "end_timestamp": "2026-01-15T10:00:04.700000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm010",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:04.700000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "assess",
+      "input_tokens": 6100,
+      "output_tokens": 120,
+      "prompt_segments": [
+        {
+          "fingerprint": "ae25457181b2c9fd",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "03316ac36d3b8cbd",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "fed3e2e4407cc53a",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "5362333debdc1a1b",
+          "kind": "agent_response",
+          "tokens": 300
+        }
+      ],
+      "output_fingerprint": "208c3872074ab808",
+      "end_timestamp": "2026-01-15T10:00:06.100000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "st011",
+      "event_type": "state_transition",
+      "timestamp": "2026-01-15T10:00:06.100000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "task_state": "research_incomplete",
+      "end_timestamp": "2026-01-15T10:00:06.100000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm012",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:06.100000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "route",
+      "input_tokens": 6100,
+      "output_tokens": 150,
+      "cached_input_tokens": 700,
+      "prompt_segments": [
+        {
+          "fingerprint": "ae25457181b2c9fd",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "03316ac36d3b8cbd",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "fed3e2e4407cc53a",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "5362333debdc1a1b",
+          "kind": "agent_response",
+          "tokens": 300
+        }
+      ],
+      "output_fingerprint": "26963cd8990cd776",
+      "end_timestamp": "2026-01-15T10:00:07.500000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "del013",
+      "event_type": "delegation",
+      "timestamp": "2026-01-15T10:00:07.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "target_agent_name": "research",
+      "task_fingerprint": "03316ac36d3b8cbd",
+      "end_timestamp": "2026-01-15T10:00:09Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "run014",
+      "event_type": "agent_run",
+      "timestamp": "2026-01-15T10:00:07.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "del013",
+      "workflow_id": "research-workflow",
+      "agent_name": "research",
+      "end_timestamp": "2026-01-15T10:00:09Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm015",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:07.500000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run014",
+      "workflow_id": "research-workflow",
+      "agent_name": "research",
+      "model_provider": "example_provider",
+      "model_name": "example-small",
+      "purpose": "formulate_query",
+      "input_tokens": 500,
+      "output_tokens": 80,
+      "prompt_segments": [
+        {
+          "fingerprint": "aa7ef9d34c550904",
+          "kind": "system",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "03316ac36d3b8cbd",
+          "kind": "user",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "11bfeb15389a5212",
+      "end_timestamp": "2026-01-15T10:00:08.100000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "tool016",
+      "event_type": "retrieval",
+      "timestamp": "2026-01-15T10:00:08.100000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run014",
+      "workflow_id": "research-workflow",
+      "agent_name": "research",
+      "tool_name": "search_docs",
+      "tool_arguments_fingerprint": "d9572abe9c9f6bc4",
+      "status": "ok",
+      "tool_result_fingerprint": "eea106116c476c17",
+      "document_ids": [
+        "doc-101",
+        "doc-102",
+        "doc-103",
+        "doc-104",
+        "doc-105"
+      ],
+      "document_fingerprints": [
+        "e3d82b79807a068c",
+        "cb142faf07c456a9",
+        "ab4596d908ddb302",
+        "8219a94cd484229b",
+        "c791363983ba0b33"
+      ],
+      "tool_result_tokens": 4500,
+      "corpus_fingerprint": "2b8228ffd8c33c45",
+      "end_timestamp": "2026-01-15T10:00:09Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "del017",
+      "event_type": "delegation",
+      "timestamp": "2026-01-15T10:00:09Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "target_agent_name": "summarizer",
+      "task_fingerprint": "a1762d6bc5e25f23",
+      "end_timestamp": "2026-01-15T10:00:10.800000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "run018",
+      "event_type": "agent_run",
+      "timestamp": "2026-01-15T10:00:09Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "del017",
+      "workflow_id": "research-workflow",
+      "agent_name": "summarizer",
+      "end_timestamp": "2026-01-15T10:00:10.800000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm019",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:09Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run018",
+      "workflow_id": "research-workflow",
+      "agent_name": "summarizer",
+      "model_provider": "example_provider",
+      "model_name": "example-small",
+      "purpose": "summarize",
+      "input_tokens": 4800,
+      "output_tokens": 600,
+      "prompt_segments": [
+        {
+          "fingerprint": "1e1ef3c38b5061ea",
+          "kind": "system",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "418f4268c67885c4",
+          "kind": "user",
+          "tokens": 100
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        }
+      ],
+      "output_fingerprint": "511194bdc55d7bdf",
+      "end_timestamp": "2026-01-15T10:00:10.800000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm020",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:10.800000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "assess",
+      "input_tokens": 11500,
+      "output_tokens": 120,
+      "cached_input_tokens": 700,
+      "prompt_segments": [
+        {
+          "fingerprint": "ae25457181b2c9fd",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "03316ac36d3b8cbd",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "fed3e2e4407cc53a",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "5362333debdc1a1b",
+          "kind": "agent_response",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "aa6ce5a2f2ab9519",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "653d7d27e66256d4",
+          "kind": "agent_response",
+          "tokens": 300
+        }
+      ],
+      "output_fingerprint": "ff0b6aaca399aedf",
+      "end_timestamp": "2026-01-15T10:00:12.200000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "st021",
+      "event_type": "state_transition",
+      "timestamp": "2026-01-15T10:00:12.200000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "task_state": "research_incomplete",
+      "end_timestamp": "2026-01-15T10:00:12.200000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm022",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:12.200000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "route",
+      "input_tokens": 11500,
+      "output_tokens": 150,
+      "cached_input_tokens": 700,
+      "prompt_segments": [
+        {
+          "fingerprint": "ae25457181b2c9fd",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "03316ac36d3b8cbd",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "fed3e2e4407cc53a",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "5362333debdc1a1b",
+          "kind": "agent_response",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "aa6ce5a2f2ab9519",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "653d7d27e66256d4",
+          "kind": "agent_response",
+          "tokens": 300
+        }
+      ],
+      "output_fingerprint": "c0ff740ba0d247e9",
+      "end_timestamp": "2026-01-15T10:00:13.600000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "del023",
+      "event_type": "delegation",
+      "timestamp": "2026-01-15T10:00:13.600000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "target_agent_name": "research",
+      "task_fingerprint": "03316ac36d3b8cbd",
+      "end_timestamp": "2026-01-15T10:00:15.100000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "run024",
+      "event_type": "agent_run",
+      "timestamp": "2026-01-15T10:00:13.600000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "del023",
+      "workflow_id": "research-workflow",
+      "agent_name": "research",
+      "end_timestamp": "2026-01-15T10:00:15.100000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm025",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:13.600000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run024",
+      "workflow_id": "research-workflow",
+      "agent_name": "research",
+      "model_provider": "example_provider",
+      "model_name": "example-small",
+      "purpose": "formulate_query",
+      "input_tokens": 500,
+      "output_tokens": 80,
+      "prompt_segments": [
+        {
+          "fingerprint": "aa7ef9d34c550904",
+          "kind": "system",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "03316ac36d3b8cbd",
+          "kind": "user",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "11bfeb15389a5212",
+      "end_timestamp": "2026-01-15T10:00:14.200000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "tool026",
+      "event_type": "retrieval",
+      "timestamp": "2026-01-15T10:00:14.200000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run024",
+      "workflow_id": "research-workflow",
+      "agent_name": "research",
+      "tool_name": "search_docs",
+      "tool_arguments_fingerprint": "d9572abe9c9f6bc4",
+      "status": "ok",
+      "tool_result_fingerprint": "eea106116c476c17",
+      "document_ids": [
+        "doc-101",
+        "doc-102",
+        "doc-103",
+        "doc-104",
+        "doc-105"
+      ],
+      "document_fingerprints": [
+        "e3d82b79807a068c",
+        "cb142faf07c456a9",
+        "ab4596d908ddb302",
+        "8219a94cd484229b",
+        "c791363983ba0b33"
+      ],
+      "tool_result_tokens": 4500,
+      "corpus_fingerprint": "2b8228ffd8c33c45",
+      "end_timestamp": "2026-01-15T10:00:15.100000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "del027",
+      "event_type": "delegation",
+      "timestamp": "2026-01-15T10:00:15.100000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "target_agent_name": "summarizer",
+      "task_fingerprint": "a1762d6bc5e25f23",
+      "end_timestamp": "2026-01-15T10:00:16.900000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "run028",
+      "event_type": "agent_run",
+      "timestamp": "2026-01-15T10:00:15.100000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "del027",
+      "workflow_id": "research-workflow",
+      "agent_name": "summarizer",
+      "end_timestamp": "2026-01-15T10:00:16.900000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm029",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:15.100000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run028",
+      "workflow_id": "research-workflow",
+      "agent_name": "summarizer",
+      "model_provider": "example_provider",
+      "model_name": "example-small",
+      "purpose": "summarize",
+      "input_tokens": 4800,
+      "output_tokens": 600,
+      "prompt_segments": [
+        {
+          "fingerprint": "1e1ef3c38b5061ea",
+          "kind": "system",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "418f4268c67885c4",
+          "kind": "user",
+          "tokens": 100
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        }
+      ],
+      "output_fingerprint": "45384c42f87f9dd9",
+      "end_timestamp": "2026-01-15T10:00:16.900000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm030",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:16.900000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "assess",
+      "input_tokens": 16900,
+      "output_tokens": 120,
+      "cached_input_tokens": 700,
+      "prompt_segments": [
+        {
+          "fingerprint": "ae25457181b2c9fd",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "03316ac36d3b8cbd",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "fed3e2e4407cc53a",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "5362333debdc1a1b",
+          "kind": "agent_response",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "aa6ce5a2f2ab9519",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "653d7d27e66256d4",
+          "kind": "agent_response",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "778adfbcc408b228",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "0b9904b3a8f5c672",
+          "kind": "agent_response",
+          "tokens": 300
+        }
+      ],
+      "output_fingerprint": "d8aeabc7ee92eedb",
+      "end_timestamp": "2026-01-15T10:00:18.300000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "st031",
+      "event_type": "state_transition",
+      "timestamp": "2026-01-15T10:00:18.300000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "task_state": "research_incomplete",
+      "end_timestamp": "2026-01-15T10:00:18.300000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm032",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:18.300000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "route",
+      "input_tokens": 16900,
+      "output_tokens": 150,
+      "cached_input_tokens": 700,
+      "prompt_segments": [
+        {
+          "fingerprint": "ae25457181b2c9fd",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "03316ac36d3b8cbd",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "fed3e2e4407cc53a",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "5362333debdc1a1b",
+          "kind": "agent_response",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "aa6ce5a2f2ab9519",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "653d7d27e66256d4",
+          "kind": "agent_response",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "778adfbcc408b228",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "0b9904b3a8f5c672",
+          "kind": "agent_response",
+          "tokens": 300
+        }
+      ],
+      "output_fingerprint": "cc431ca854715cc0",
+      "end_timestamp": "2026-01-15T10:00:19.700000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "del033",
+      "event_type": "delegation",
+      "timestamp": "2026-01-15T10:00:19.700000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "target_agent_name": "research",
+      "task_fingerprint": "03316ac36d3b8cbd",
+      "end_timestamp": "2026-01-15T10:00:21.200000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "run034",
+      "event_type": "agent_run",
+      "timestamp": "2026-01-15T10:00:19.700000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "del033",
+      "workflow_id": "research-workflow",
+      "agent_name": "research",
+      "end_timestamp": "2026-01-15T10:00:21.200000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm035",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:19.700000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run034",
+      "workflow_id": "research-workflow",
+      "agent_name": "research",
+      "model_provider": "example_provider",
+      "model_name": "example-small",
+      "purpose": "formulate_query",
+      "input_tokens": 500,
+      "output_tokens": 80,
+      "prompt_segments": [
+        {
+          "fingerprint": "aa7ef9d34c550904",
+          "kind": "system",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "03316ac36d3b8cbd",
+          "kind": "user",
+          "tokens": 200
+        }
+      ],
+      "output_fingerprint": "11bfeb15389a5212",
+      "end_timestamp": "2026-01-15T10:00:20.300000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "tool036",
+      "event_type": "retrieval",
+      "timestamp": "2026-01-15T10:00:20.300000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run034",
+      "workflow_id": "research-workflow",
+      "agent_name": "research",
+      "tool_name": "search_docs",
+      "tool_arguments_fingerprint": "d9572abe9c9f6bc4",
+      "status": "ok",
+      "tool_result_fingerprint": "eea106116c476c17",
+      "document_ids": [
+        "doc-101",
+        "doc-102",
+        "doc-103",
+        "doc-104",
+        "doc-105"
+      ],
+      "document_fingerprints": [
+        "e3d82b79807a068c",
+        "cb142faf07c456a9",
+        "ab4596d908ddb302",
+        "8219a94cd484229b",
+        "c791363983ba0b33"
+      ],
+      "tool_result_tokens": 4500,
+      "corpus_fingerprint": "2b8228ffd8c33c45",
+      "end_timestamp": "2026-01-15T10:00:21.200000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "del037",
+      "event_type": "delegation",
+      "timestamp": "2026-01-15T10:00:21.200000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "target_agent_name": "summarizer",
+      "task_fingerprint": "a1762d6bc5e25f23",
+      "end_timestamp": "2026-01-15T10:00:23Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "run038",
+      "event_type": "agent_run",
+      "timestamp": "2026-01-15T10:00:21.200000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "del037",
+      "workflow_id": "research-workflow",
+      "agent_name": "summarizer",
+      "end_timestamp": "2026-01-15T10:00:23Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm039",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:21.200000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run038",
+      "workflow_id": "research-workflow",
+      "agent_name": "summarizer",
+      "model_provider": "example_provider",
+      "model_name": "example-small",
+      "purpose": "summarize",
+      "input_tokens": 4800,
+      "output_tokens": 600,
+      "prompt_segments": [
+        {
+          "fingerprint": "1e1ef3c38b5061ea",
+          "kind": "system",
+          "tokens": 200
+        },
+        {
+          "fingerprint": "418f4268c67885c4",
+          "kind": "user",
+          "tokens": 100
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        }
+      ],
+      "output_fingerprint": "115ec071ec546670",
+      "end_timestamp": "2026-01-15T10:00:23Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "llm040",
+      "event_type": "llm_call",
+      "timestamp": "2026-01-15T10:00:23Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "model_provider": "example_provider",
+      "model_name": "example-large",
+      "purpose": "assess",
+      "input_tokens": 22300,
+      "output_tokens": 120,
+      "cached_input_tokens": 700,
+      "prompt_segments": [
+        {
+          "fingerprint": "ae25457181b2c9fd",
+          "kind": "system",
+          "tokens": 400
+        },
+        {
+          "fingerprint": "03316ac36d3b8cbd",
+          "kind": "user",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "fed3e2e4407cc53a",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "5362333debdc1a1b",
+          "kind": "agent_response",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "aa6ce5a2f2ab9519",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "653d7d27e66256d4",
+          "kind": "agent_response",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "778adfbcc408b228",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "0b9904b3a8f5c672",
+          "kind": "agent_response",
+          "tokens": 300
+        },
+        {
+          "fingerprint": "e3d82b79807a068c",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "cb142faf07c456a9",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "ab4596d908ddb302",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8219a94cd484229b",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "c791363983ba0b33",
+          "kind": "document",
+          "tokens": 900
+        },
+        {
+          "fingerprint": "8567e1ea8c6dae05",
+          "kind": "agent_response",
+          "tokens": 600
+        },
+        {
+          "fingerprint": "6357d3c017627374",
+          "kind": "agent_response",
+          "tokens": 300
+        }
+      ],
+      "output_fingerprint": "c1b791a5c8dbd73b",
+      "end_timestamp": "2026-01-15T10:00:24.400000Z"
+    },
+    {
+      "trace_id": "trace-research-loop-001",
+      "span_id": "st041",
+      "event_type": "state_transition",
+      "timestamp": "2026-01-15T10:00:24.400000Z",
+      "framework_name": "custom-python",
+      "parent_span_id": "run001",
+      "workflow_id": "research-workflow",
+      "agent_name": "orchestrator",
+      "task_state": "research_incomplete",
+      "end_timestamp": "2026-01-15T10:00:24.400000Z"
+    }
+  ],
+  "workflow_id": "research-workflow",
+  "description": "Orchestrator re-delegates the same research and summarization tasks four times with no new requirement; identical search arguments, identical documents, unchanged state, growing context."
+}

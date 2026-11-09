@@ -1,0 +1,69 @@
+{
+  "scenario": "retry_multiplication",
+  "description": "The application retries 3x, the framework retries 3x inside each attempt, and the HTTP client retries 3x inside each of those: 27 transport attempts for one logical call. Only the last attempt succeeds.",
+  "category": "positive",
+  "trace_file": "retry_multiplication.json",
+  "expected_findings": [
+    {
+      "rule_id": "AEI-007",
+      "status": "confirmed",
+      "span_ids": [
+        "http004",
+        "http005",
+        "http006",
+        "http008",
+        "http009",
+        "http010",
+        "http012",
+        "http013",
+        "http014",
+        "http017",
+        "http018",
+        "http019",
+        "http021",
+        "http022",
+        "http023",
+        "http025",
+        "http026",
+        "http027",
+        "http030",
+        "http031",
+        "http032",
+        "http034",
+        "http035",
+        "http036",
+        "http038",
+        "http039",
+        "http040",
+        "llm002",
+        "llm003",
+        "llm007",
+        "llm011",
+        "llm015",
+        "llm016",
+        "llm020",
+        "llm024",
+        "llm028",
+        "llm029",
+        "llm033",
+        "llm037"
+      ],
+      "note": "three retrying layers; 27 underlying attempts for 1 logical operation"
+    }
+  ],
+  "expected_insufficient_evidence": [],
+  "tolerated_rules": [],
+  "task_success": false,
+  "trace_complete": true,
+  "tokens": {
+    "input_tokens": 2000,
+    "output_tokens": 300,
+    "cached_input_tokens": 0,
+    "llm_requests": 9,
+    "tool_calls": 0
+  },
+  "details": {
+    "underlying_attempts": 27,
+    "logical_operations": 1
+  }
+}

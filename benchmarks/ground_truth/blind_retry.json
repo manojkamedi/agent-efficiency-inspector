@@ -1,0 +1,34 @@
+{
+  "scenario": "blind_retry",
+  "description": "A retry wrapper repeats a call four times with identical arguments, a permanent validation error and no backoff.",
+  "category": "positive",
+  "trace_file": "blind_retry.json",
+  "expected_findings": [
+    {
+      "rule_id": "AEI-001",
+      "status": "confirmed",
+      "span_ids": [
+        "tool003",
+        "tool004",
+        "tool005",
+        "tool006"
+      ],
+      "note": "four attempts, identical input, identical permanent error"
+    }
+  ],
+  "expected_insufficient_evidence": [],
+  "tolerated_rules": [],
+  "task_success": false,
+  "trace_complete": true,
+  "tokens": {
+    "input_tokens": 2400,
+    "output_tokens": 270,
+    "cached_input_tokens": 0,
+    "llm_requests": 2,
+    "tool_calls": 4
+  },
+  "cost": {
+    "currency": "USD",
+    "actual": 0.00696
+  }
+}

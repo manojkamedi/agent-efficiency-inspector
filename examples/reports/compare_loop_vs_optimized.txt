@@ -1,0 +1,16 @@
+BASELINE vs OPTIMIZED
+==========================================================================
+                                       baseline        optimized     change
+  LLM requests                               16                4     -75.0%
+  Tool calls                                  4                1     -75.0%
+  Total tokens                          117,000           13,050     -88.8%
+  Cost                             USD 0.192756     USD 0.017364     -91.0%
+  Cost per successful task     no successful task     USD 0.017364        n/a
+
+  successful tasks: baseline 0/1, optimized 1/1
+  cost amplification (baseline / optimized): 11.101
+  findings resolved: AEI-003, AEI-004, AEI-006, AEI-011
+  findings remaining: none
+  findings introduced: none
+
+  note: Compares two measured runs. Differences can come from causes other than the fix (different inputs, model variance).

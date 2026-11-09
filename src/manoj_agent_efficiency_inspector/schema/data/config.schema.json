@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/manojkamedi/manoj-agent-efficiency-inspector/schemas/config.schema.json",
+  "title": "Manoj Agent Efficiency Inspector configuration",
+  "description": "Structural schema. Semantic checks (rule ids, threshold names, pricing values) run in addition, see 'manoj-inspector config validate'.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "normalization": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fingerprint_salt": { "type": "string" },
+        "case_insensitive_args": { "type": "boolean" },
+        "extra_volatile_keys": { "type": "array", "items": { "type": "string" } },
+        "redact_patterns": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "severity_escalation_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "replay_kinds": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "propertyNames": { "pattern": "^AEI-[0-9]{3}$" },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "severity": { "enum": ["info", "low", "medium", "high", "critical"] }
+        }
+      }
+    },
+    "pricing": { "type": "object" },
+    "pricing_version": { "type": "string" },
+    "pricing_source": { "type": "string" },
+    "pricing_aliases": { "type": "object", "additionalProperties": { "type": "string" } },
+    "reporting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_span_ids_per_finding": { "type": "integer", "minimum": 1 },
+        "show_fingerprints": { "type": "boolean" }
+      }
+    },
+    "monitor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eval_every_n_events": { "type": "integer", "minimum": 1 },
+        "idle_timeout_seconds": { "type": "number", "minimum": 0 },
+        "retention_seconds": { "type": "number", "minimum": 0 },
+        "max_traces": { "type": "integer", "minimum": 1 },
+        "max_events_per_trace": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

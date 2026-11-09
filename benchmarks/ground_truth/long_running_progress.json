@@ -1,0 +1,22 @@
+{
+  "scenario": "long_running_progress",
+  "description": "Fourteen steps over two hours with growing context, but every step produces a new result and a new state. A repeated job_status poll returns a different result each time. Legitimate: nothing should be flagged.",
+  "category": "negative",
+  "trace_file": "long_running_progress.json",
+  "expected_findings": [],
+  "expected_insufficient_evidence": [],
+  "tolerated_rules": [],
+  "task_success": true,
+  "trace_complete": true,
+  "tokens": {
+    "input_tokens": 73500,
+    "output_tokens": 2800,
+    "cached_input_tokens": 0,
+    "llm_requests": 14,
+    "tool_calls": 18
+  },
+  "cost": {
+    "currency": "USD",
+    "actual": 0.1694
+  }
+}

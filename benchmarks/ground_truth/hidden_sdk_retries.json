@@ -1,0 +1,42 @@
+{
+  "scenario": "hidden_sdk_retries",
+  "description": "Application spans show three model calls; the HTTP client made 8 requests underneath them (5 hidden retries).",
+  "category": "positive",
+  "trace_file": "hidden_sdk_retries.json",
+  "expected_findings": [
+    {
+      "rule_id": "AEI-012",
+      "status": "confirmed",
+      "span_ids": [
+        "http003",
+        "http004",
+        "http005",
+        "http011",
+        "http012",
+        "http013",
+        "http014",
+        "llm002",
+        "llm010"
+      ],
+      "note": "transport attempts beneath single application-level calls"
+    }
+  ],
+  "expected_insufficient_evidence": [],
+  "tolerated_rules": [],
+  "task_success": false,
+  "trace_complete": true,
+  "tokens": {
+    "input_tokens": 4500,
+    "output_tokens": 600,
+    "cached_input_tokens": 0,
+    "llm_requests": 3,
+    "tool_calls": 0
+  },
+  "cost": {
+    "currency": "USD",
+    "actual": 0.0138
+  },
+  "details": {
+    "hidden_attempts": 5
+  }
+}

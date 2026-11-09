@@ -1,0 +1,34 @@
+# ILLUSTRATIVE PRICES ONLY. These are not any provider's real rates.
+# Replace with your own rate card before trusting a monetary figure.
+pricing_version: "example-2026-01"
+pricing_source: "illustrative values shipped with manoj-agent-efficiency-inspector"
+
+pricing:
+  example_provider:
+    example-large:
+      input_per_million: 2.00
+      output_per_million: 8.00
+      cached_input_per_million: 0.50
+      cache_write_per_million: 2.50
+      currency: USD
+      effective_from: "2026-01-01"
+    example-small:
+      input_per_million: 0.20
+      output_per_million: 0.80
+      cached_input_per_million: 0.05
+      currency: USD
+      effective_from: "2026-01-01"
+    # A model can carry price history: a list of entries with effective dates.
+    example-legacy:
+      - input_per_million: 5.00
+        output_per_million: 15.00
+        currency: USD
+        effective_from: "2025-01-01"
+        effective_to: "2025-12-31"
+      - input_per_million: 3.00
+        output_per_million: 9.00
+        currency: USD
+        effective_from: "2026-01-01"
+
+# Optional: map instrumentation-specific model names onto catalog names.
+pricing_aliases: {}
