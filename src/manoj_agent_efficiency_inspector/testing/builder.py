@@ -232,5 +232,5 @@ class TraceBuilder:
     def write(self, path: str | Path, description: str = "") -> Path:
         target = Path(path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(self.document(description), indent=2) + "\n", encoding="utf-8")
+        target.write_text(json.dumps(self.document(description), indent=2) + "\n", encoding="utf-8", newline="\n")
         return target

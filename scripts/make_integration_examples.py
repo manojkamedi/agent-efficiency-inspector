@@ -205,7 +205,7 @@ def main() -> None:
     for relative, payload in outputs.items():
         path = ROOT / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"wrote {relative}")
 
 

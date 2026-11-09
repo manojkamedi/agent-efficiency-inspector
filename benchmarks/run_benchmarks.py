@@ -447,8 +447,8 @@ def main(argv: list[str] | None = None) -> int:
     result = run(include_timing=not args.no_timing)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "benchmark_results.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    (out / "benchmark_results.md").write_text(to_markdown(result), encoding="utf-8")
+    (out / "benchmark_results.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
+    (out / "benchmark_results.md").write_text(to_markdown(result), encoding="utf-8", newline="\n")
     print(to_markdown(result))
     if args.check:
         missed = [name for name, item in result["targets_check"].items() if not item["met"]]

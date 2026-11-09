@@ -63,7 +63,7 @@ def _emit(text: str, output: str | None) -> None:
     if output:
         path = Path(output)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
+        path.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8", newline="\n")
         print(f"wrote {path}", file=sys.stderr)
     else:
         sys.stdout.write(text if text.endswith("\n") else text + "\n")
@@ -159,7 +159,7 @@ def _write_per_trace(reports: list[dict[str, Any]], directory: Path, fmt: str, s
             body = render_github_annotations([report])
         else:
             body = render_text(report, verbose=args.verbose)
-        (directory / f"{name}.{suffix}").write_text(body + "\n", encoding="utf-8")
+        (directory / f"{name}.{suffix}").write_text(body + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {len(reports)} report(s) to {directory}", file=sys.stderr)
 
 
@@ -282,7 +282,7 @@ def cmd_schema(args: argparse.Namespace) -> int:
     target = Path(args.out)
     target.mkdir(parents=True, exist_ok=True)
     for name, filename in SCHEMA_FILES.items():
-        (target / filename).write_text(json.dumps(load_schema(name), indent=2) + "\n", encoding="utf-8")
+        (target / filename).write_text(json.dumps(load_schema(name), indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {len(SCHEMA_FILES)} schema(s) to {target}")
     return EXIT_OK
 
@@ -335,7 +335,7 @@ def _finish_monitor(monitor: LiveMonitor, settings: Settings, report_dir: Path |
         report_dir.mkdir(parents=True, exist_ok=True)
         for report in reports:
             name = "".join(c if c.isalnum() or c in "-_." else "_" for c in report["execution_overview"]["trace_id"])
-            (report_dir / f"{name}.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            (report_dir / f"{name}.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"wrote {len(reports)} report(s) to {report_dir}", file=sys.stderr)
 
 

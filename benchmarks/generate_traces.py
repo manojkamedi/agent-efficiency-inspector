@@ -35,9 +35,9 @@ def main() -> int:
     index = []
     for scenario in all_scenarios():
         scenario.builder.write(traces / f"{scenario.name}.json", scenario.description)
-        (truth / f"{scenario.name}.json").write_text(json.dumps(scenario.truth(), indent=2) + "\n", encoding="utf-8")
+        (truth / f"{scenario.name}.json").write_text(json.dumps(scenario.truth(), indent=2) + "\n", encoding="utf-8", newline="\n")
         index.append({"scenario": scenario.name, "category": scenario.category, "description": scenario.description})
-    (ROOT / "scenarios" / "index.json").write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
+    (ROOT / "scenarios" / "index.json").write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8", newline="\n")
     EXAMPLES.mkdir(exist_ok=True)
     for name, target in EXAMPLE_MAP.items():
         shutil.copyfile(traces / f"{name}.json", EXAMPLES / target)

@@ -133,7 +133,7 @@ def main() -> int:
         return 1 if stale else 0
     DOCS.mkdir(parents=True, exist_ok=True)
     for path, text in outputs.items():
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
     print(f"wrote {len(outputs)} files to {DOCS.relative_to(ROOT)}")
     return 0
 
