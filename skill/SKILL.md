@@ -32,7 +32,7 @@ This skill drives a Python tool, `manoj-inspector`. **The tool is the source of 
 ## Install
 
 ```bash
-pip install manoj-agent-efficiency-inspector          # once published
+pip install git+https://github.com/manojkamedi/agent-efficiency-inspector
 pip install .                                         # from a clone of the repository
 manoj-inspector --version
 ```

@@ -22,4 +22,4 @@ This applies in the repository, its issues and pull requests, and any space wher
 
 Maintainers may edit or remove comments, close or lock threads, and remove contributors who break these expectations. To report a problem, contact a maintainer privately through the repository's security or contact channel. Reports are handled in confidence, and retaliation against anyone who reports in good faith is not tolerated.
 
-This statement is written in our own words. It follows the spirit of the Contributor Covenant (https://www.contributor-covenant.org), which you may prefer to adopt in full for a public release.
+This statement is written in our own words. It follows the spirit of the Contributor Covenant (https://www.contributor-covenant.org).

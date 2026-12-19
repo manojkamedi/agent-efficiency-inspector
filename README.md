@@ -55,7 +55,7 @@ pip install .            # from a clone
 manoj-inspector --version
 ```
 
-Declares Python 3.10 or newer; the test suite has been run on 3.11, 3.13 and 3.14. Runtime dependencies are `jsonschema` and `PyYAML`. Everything else is the standard library.
+Declares Python 3.10 or newer; the test suite has been run on 3.10 to 3.14. Runtime dependencies are `jsonschema` and `PyYAML`. Everything else is the standard library.
 
 ## Use it
 

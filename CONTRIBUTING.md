@@ -6,7 +6,7 @@ Thanks for helping. This project's value is that its findings can be trusted, so
 
 ```bash
 git clone <your fork>
-cd manoj-agent-efficiency-inspector
+cd agent-efficiency-inspector
 python -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 python -m pytest

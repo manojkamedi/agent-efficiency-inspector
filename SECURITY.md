@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for a security problem. Use the repository host's private vulnerability reporting (on GitHub: Security, then Report a vulnerability). Before this project is published, the maintainer should replace this paragraph with a monitored contact address.
+Please do not open a public issue for a security problem. Use GitHub's private vulnerability reporting: on the repository page, open Security, then Report a vulnerability.
 
 Include the version, what you did, what happened, and a minimal trace or input that shows it. Expect an acknowledgement within a few days. Fixes for confirmed issues are released as patch versions with a note in the changelog.
 

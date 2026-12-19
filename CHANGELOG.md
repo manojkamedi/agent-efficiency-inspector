@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (release candidate)
+## 0.1.0
 
 First release. Everything below is implemented and tested; see [docs/limitations.md](docs/limitations.md) for what is not.
 

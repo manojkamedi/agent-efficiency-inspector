@@ -64,7 +64,7 @@ def render_sarif(reports: list[dict[str, Any]], tool_version: str) -> dict[str, 
                     "driver": {
                         "name": "manoj-agent-efficiency-inspector",
                         "version": tool_version,
-                        "informationUri": "https://github.com/manojkamedi/manoj-agent-efficiency-inspector",
+                        "informationUri": "https://github.com/manojkamedi/agent-efficiency-inspector",
                         "rules": rules,
                     }
                 },

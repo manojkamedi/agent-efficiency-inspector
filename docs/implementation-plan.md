@@ -1,6 +1,6 @@
 # Implementation plan and status
 
-Status as of 2026-11-09 for version 0.1.0 (release candidate). Each phase lists what was built and how it was checked.
+Status as of 2026-11-09 for version 0.1.0. Each phase lists what was built and how it was checked.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -8,7 +8,7 @@ Status as of 2026-11-09 for version 0.1.0 (release candidate). Each phase lists 
 | 2. Offline MVP | Ingestion, normalization, graph, initial rules, token accounting, CLI reports | Done |
 | 3. Detection and cost analysis | All twelve rules, confidence scoring, pricing catalog, baseline comparison, remediation | Done |
 | 4. Live monitoring | OTLP/JSON ingestion, incremental graphs, provisional findings, alerts | Done for OTLP/JSON over HTTP. Protobuf and gRPC are not supported |
-| 5. Developer experience | CLI, dashboard, JSON, Markdown and HTML exports, SKILL.md, CI workflow | Done. CI workflow written, never run |
+| 5. Developer experience | CLI, dashboard, JSON, Markdown and HTML exports, SKILL.md, CI workflow | Done. CI passes on Ubuntu and Windows with Python 3.10 to 3.12 |
 | 6. Validation and release | Tests, benchmarks, interoperability checks, limitations, docs | Done within the limits stated in [limitations](limitations.md). Framework interoperability is verified on fixtures only |
 
 ## Decisions made without asking
@@ -39,4 +39,3 @@ Ordered by value:
 4. OTLP/protobuf and gRPC ingestion behind an optional extra.
 5. Cross-trace analysis (the same work repeated across runs) and optional local semantic similarity.
 6. A live-updating dashboard served by the monitor.
-7. Run the CI matrix on Python 3.10, 3.11 and 3.12 and fix what it finds.

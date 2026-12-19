@@ -29,9 +29,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/manojkamedi/manoj-agent-efficiency-inspector"
-Issues = "https://github.com/manojkamedi/manoj-agent-efficiency-inspector/issues"
-Changelog = "https://github.com/manojkamedi/manoj-agent-efficiency-inspector/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/manojkamedi/agent-efficiency-inspector"
+Issues = "https://github.com/manojkamedi/agent-efficiency-inspector/issues"
+Changelog = "https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=7.4", "ruff>=0.5", "mypy>=1.8", "types-PyYAML", "types-jsonschema"]
