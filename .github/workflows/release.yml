@@ -1,0 +1,63 @@
+# Publishes to PyPI when a GitHub release is published. Uses PyPI trusted publishing, so there is
+# no token to store. PyPI must list this repository, this file name and the "pypi" environment.
+name: release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: The tag must match the package version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          test "$TAG" = "v$version" || { echo "The release tag does not match version $version in pyproject.toml"; exit 1; }
+      - name: Test
+        run: |
+          python -m pip install -e ".[dev]"
+          python -m pytest
+      - name: Build
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+      - name: Install the wheel and run it
+        run: |
+          python -m venv _temp/venv
+          _temp/venv/bin/pip install dist/*.whl
+          _temp/venv/bin/agent-efficiency-inspector --version
+          _temp/venv/bin/agent-efficiency-inspector analyze examples/multi_agent_research_loop.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # A separate job, so that only the upload step can ask PyPI for permission to publish.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/agent-efficiency-inspector
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

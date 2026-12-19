@@ -29,31 +29,31 @@ FINANCIAL IMPACT
   actual cost USD 0.192756  |  estimated avoidable USD 0.083236 (43%)
 ```
 
-The output above is abridged, and its prices are illustrative values from `benchmarks/pricing.yaml`. The inspector ships no real prices. See [examples/reports/](examples/reports/) for the full text, Markdown and JSON reports.
+The output above is abridged, and its prices are illustrative values from `benchmarks/pricing.yaml`. The inspector ships no real prices. See [examples/reports/](https://github.com/manojkamedi/agent-efficiency-inspector/tree/main/examples/reports/) for the full text, Markdown and JSON reports.
 
 ## What it detects
 
 | Rule | Anti-pattern | How it is found |
 |---|---|---|
-| [AEI-001](docs/anti-patterns/AEI-001.md) | Blind retries | repeated attempts with unchanged inputs and outcomes |
-| [AEI-002](docs/anti-patterns/AEI-002.md) | Recursive agent execution | an agent nested in itself on the same task |
-| [AEI-003](docs/anti-patterns/AEI-003.md) | Tool-call cycling | repeated tool argument fingerprints with unchanged results |
-| [AEI-004](docs/anti-patterns/AEI-004.md) | Context replay | replayed documents and replies inside or across prompts |
-| [AEI-005](docs/anti-patterns/AEI-005.md) | Self-correction cycling | correction rounds that repeat or leave state unchanged |
-| [AEI-006](docs/anti-patterns/AEI-006.md) | Multi-agent ping-pong | the same task delegated again with no progress |
-| [AEI-007](docs/anti-patterns/AEI-007.md) | Retry multiplication | nested retry layers, counted from observed spans |
-| [AEI-008](docs/anti-patterns/AEI-008.md) | Structured-output retry loops | the same schema failure repeated |
-| [AEI-009](docs/anti-patterns/AEI-009.md) | Unproductive planning | replanning with no observable progress |
-| [AEI-010](docs/anti-patterns/AEI-010.md) | Missing termination | model and tool calls after the task completed |
-| [AEI-011](docs/anti-patterns/AEI-011.md) | Tool-result amplification | an unchanged source processed again |
-| [AEI-012](docs/anti-patterns/AEI-012.md) | Hidden SDK retries | transport attempts beneath one application call |
+| [AEI-001](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-001.md) | Blind retries | repeated attempts with unchanged inputs and outcomes |
+| [AEI-002](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-002.md) | Recursive agent execution | an agent nested in itself on the same task |
+| [AEI-003](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-003.md) | Tool-call cycling | repeated tool argument fingerprints with unchanged results |
+| [AEI-004](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-004.md) | Context replay | replayed documents and replies inside or across prompts |
+| [AEI-005](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-005.md) | Self-correction cycling | correction rounds that repeat or leave state unchanged |
+| [AEI-006](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-006.md) | Multi-agent ping-pong | the same task delegated again with no progress |
+| [AEI-007](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-007.md) | Retry multiplication | nested retry layers, counted from observed spans |
+| [AEI-008](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-008.md) | Structured-output retry loops | the same schema failure repeated |
+| [AEI-009](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-009.md) | Unproductive planning | replanning with no observable progress |
+| [AEI-010](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-010.md) | Missing termination | model and tool calls after the task completed |
+| [AEI-011](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-011.md) | Tool-result amplification | an unchanged source processed again |
+| [AEI-012](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-012.md) | Hidden SDK retries | transport attempts beneath one application call |
 
 The goal is not fewer LLM calls. The goal is no *unnecessary* ones. A retry that clears a timeout is fine. A repeated search over a corpus that changed is fine. The rules look for repeated operations, unchanged outcomes and missing progress, and they say "insufficient evidence" instead of guessing when telemetry is missing.
 
 ## Install
 
 ```bash
-pip install git+https://github.com/manojkamedi/agent-efficiency-inspector
+pip install agent-efficiency-inspector
 agent-efficiency-inspector --version
 ```
 
@@ -65,7 +65,7 @@ cd agent-efficiency-inspector
 pip install .
 ```
 
-The package is not on PyPI. This is an alpha release: rules, thresholds and the report format may still change.
+This is an alpha release: rules, thresholds and the report format may still change.
 
 Declares Python 3.10 or newer; the test suite has been run on 3.10 to 3.14. Runtime dependencies are `jsonschema` and `PyYAML`. Everything else is the standard library.
 
@@ -87,7 +87,7 @@ agent-efficiency-inspector monitor --endpoint localhost:4318        # live mode,
 agent-efficiency-inspector --log-level info --log-format json analyze trace.json   # structured logs on stderr (ids and counts, never content)
 ```
 
-Add `--pricing rates.yaml` to get money figures. Without a pricing file you get tokens and no invented currency amount. [`agent-efficiency-inspector config pricing-example`](src/agent_efficiency_inspector/config/pricing.example.yaml) prints the format.
+Add `--pricing rates.yaml` to get money figures. Without a pricing file you get tokens and no invented currency amount. [`agent-efficiency-inspector config pricing-example`](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/src/agent_efficiency_inspector/config/pricing.example.yaml) prints the format.
 
 ### Two modes, one engine
 
@@ -98,16 +98,16 @@ Add `--pricing rates.yaml` to get money figures. Without a pricing file you get 
 
 | Source | Status |
 |---|---|
-| Canonical JSON / JSONL ([format](docs/trace-format.md)) | Implemented and tested |
+| Canonical JSON / JSONL ([format](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/trace-format.md)) | Implemented and tested |
 | OpenTelemetry OTLP/JSON, GenAI semantic conventions | Implemented, tested on fixtures modeled on the conventions |
 | OpenInference attributes (over OTLP/JSON) | Implemented, tested on fixtures modeled on the conventions |
 | OpenAI Agents SDK trace export | Implemented, tested on a fixture modeled on the documented shape |
-| Custom Python agents ([`sdk.py`](src/agent_efficiency_inspector/sdk.py)) | Implemented and tested |
-| Custom JavaScript / TypeScript agents ([emitter](integrations/custom/js/agent_emitter.mjs)) | Implemented and tested with Node 24 (plain JavaScript; usable from TypeScript) |
+| Custom Python agents ([`sdk.py`](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/src/agent_efficiency_inspector/sdk.py)) | Implemented and tested |
+| Custom JavaScript / TypeScript agents ([emitter](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/integrations/custom/js/agent_emitter.mjs)) | Implemented and tested with Node 24 (plain JavaScript; usable from TypeScript) |
 | OTLP over protobuf | Not supported. Use `OTEL_EXPORTER_OTLP_PROTOCOL=http/json` |
-| LangGraph, CrewAI, AutoGen | **Planned.** No adapter is shipped, so no support is claimed. See [integrations](integrations/) |
+| LangGraph, CrewAI, AutoGen | **Planned.** No adapter is shipped, so no support is claimed. See [integrations](https://github.com/manojkamedi/agent-efficiency-inspector/tree/main/integrations/) |
 
-No framework adapter has yet been verified against output from a live framework run. The OpenTelemetry, OpenInference and OpenAI Agents adapters follow the published conventions and are tested against hand-modeled traces. See [docs/limitations.md](docs/limitations.md).
+No framework adapter has yet been verified against output from a live framework run. The OpenTelemetry, OpenInference and OpenAI Agents adapters follow the published conventions and are tested against hand-modeled traces. See [docs/limitations.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/limitations.md).
 
 ## Reading a report
 
@@ -120,7 +120,7 @@ Tokens are kept in four tiers so estimates are never mistaken for measurements:
 3. **Suspected inefficient**: everything in spans a finding touches (an upper bound, not a saving).
 4. **Estimated avoidable**: what a leaner run would not have spent, against a stated baseline.
 
-Unknown usage is never counted as zero. See [docs/token-accounting.md](docs/token-accounting.md).
+Unknown usage is never counted as zero. See [docs/token-accounting.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/token-accounting.md).
 
 ## Configuration
 
@@ -135,13 +135,13 @@ Every rule threshold can be overridden under `rules.AEI-0xx`; `agent-efficiency-
 
 ## Privacy
 
-Analysis is local. Reports and traces carry fingerprints, token counts, ids and names, never prompts, tool arguments or tool results. Raw content passed to the SDK, to an adapter or to the normalizer is hashed and dropped. Set a fingerprint salt if traces leave your machine. Details in [docs/privacy.md](docs/privacy.md).
+Analysis is local. Reports and traces carry fingerprints, token counts, ids and names, never prompts, tool arguments or tool results. Raw content passed to the SDK, to an adapter or to the normalizer is hashed and dropped. Set a fingerprint salt if traces leave your machine. Details in [docs/privacy.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/privacy.md).
 
 ## Benchmarks
 
 23 synthetic scenarios with ground truth, including legitimate-behaviour negatives, an incomplete trace, an insufficient-evidence case and two optimized-versus-unoptimized pairs. On that suite the analyzer scores precision 1.0, recall 1.0, token accounting exact, cost exact, and live alert latency well under a millisecond in-process.
 
-Read that carefully: the scenarios were written together with the rules, so this is a regression and consistency check, not evidence of accuracy on real traces. Methodology, per-rule tables and caveats are in [docs/benchmarks.md](docs/benchmarks.md). Reproduce with:
+Read that carefully: the scenarios were written together with the rules, so this is a regression and consistency check, not evidence of accuracy on real traces. Methodology, per-rule tables and caveats are in [docs/benchmarks.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/benchmarks.md). Reproduce with:
 
 ```bash
 python -m benchmarks.generate_traces
@@ -175,8 +175,8 @@ python scripts/gen_rule_docs.py        # regenerate docs/anti-patterns from rule
 python -m benchmarks.run_benchmarks --check
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/CONTRIBUTING.md). Security reports: [SECURITY.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/SECURITY.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/LICENSE).
