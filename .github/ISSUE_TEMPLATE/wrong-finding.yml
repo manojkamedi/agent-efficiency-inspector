@@ -1,0 +1,30 @@
+name: Wrong or missing finding
+description: A rule fired on legitimate behaviour, or missed real waste.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Issues are public.** Reduce the trace to fingerprints, ids and token counts. Do not paste prompts, tool content, secrets or customer data."
+  - type: input
+    id: rule
+    attributes:
+      label: Rule id
+      placeholder: AEI-003
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What was reported, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: trace
+    attributes:
+      label: Trace excerpt (fingerprints only)
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: Version and trace source
+      placeholder: 0.1.0, OpenTelemetry OTLP/JSON
