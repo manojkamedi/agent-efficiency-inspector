@@ -142,11 +142,37 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+# Most file systems allow 255 bytes per name, but Windows limits the whole path to about 260
+# characters by default, so leave room for the directory.
+_MAX_NAME_BYTES = 100
+
+
+def _file_stems(reports: list[dict[str, Any]]) -> list[str]:
+    """One distinct file name per report, without extension, in report order.
+
+    Different trace ids can clean up to the same name ("a/b" and "a:b"), differ only in case, which
+    Windows and macOS ignore, or be repeated across input files. Later ones get "-2", "-3" and so
+    on, so no report overwrites another. The full trace id is always inside the report.
+    """
+    used: set[str] = set()
+    stems: list[str] = []
+    for report in reports:
+        clean = "".join(c if c.isalnum() or c in "-_." else "_" for c in report["execution_overview"]["trace_id"])
+        # Cut by bytes, not characters: "ignore" drops a character that the cut splits.
+        base = stem = clean.encode("utf-8")[:_MAX_NAME_BYTES].decode("utf-8", "ignore")
+        number = 1
+        while stem.casefold() in used:  # also skips a suffix that is another trace's real name
+            number += 1
+            stem = f"{base}-{number}"
+        used.add(stem.casefold())
+        stems.append(stem)
+    return stems
+
+
 def _write_per_trace(reports: list[dict[str, Any]], directory: Path, fmt: str, settings: Settings, args: argparse.Namespace) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     suffix = {"text": "txt", "json": "json", "markdown": "md", "html": "html", "sarif": "sarif", "github": "txt"}[fmt]
-    for report in reports:
-        name = "".join(c if c.isalnum() or c in "-_." else "_" for c in report["execution_overview"]["trace_id"])
+    for report, name in zip(reports, _file_stems(reports), strict=True):
         if fmt == "json":
             body = json.dumps(report, indent=2)
         elif fmt == "markdown":
@@ -333,8 +359,7 @@ def _finish_monitor(monitor: LiveMonitor, settings: Settings, report_dir: Path |
     print(f"finalized {len(reports)} trace(s): {confirmed} confirmed, {provisional} provisional finding(s), {monitor.alerts_emitted} alert(s) sent", file=sys.stderr)
     if report_dir is not None:
         report_dir.mkdir(parents=True, exist_ok=True)
-        for report in reports:
-            name = "".join(c if c.isalnum() or c in "-_." else "_" for c in report["execution_overview"]["trace_id"])
+        for report, name in zip(reports, _file_stems(reports), strict=True):
             (report_dir / f"{name}.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"wrote {len(reports)} report(s) to {report_dir}", file=sys.stderr)
 

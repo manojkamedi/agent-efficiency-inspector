@@ -182,3 +182,38 @@ def test_module_entry_point_runs(project_root):
     result = subprocess.run([sys.executable, "-m", "agent_efficiency_inspector", "rules", "list", "--format", "json"], capture_output=True, text=True, cwd=project_root, env={"PYTHONPATH": str(project_root / "src"), "SYSTEMROOT": __import__("os").environ.get("SYSTEMROOT", "")})
     assert result.returncode == 0 and len(json.loads(result.stdout)) == 12
     assert Path(project_root / "pyproject.toml").exists()
+
+
+@pytest.mark.parametrize(
+    ("trace_ids", "stems"),
+    [
+        (["a/b", "a:b", "a_b"], {"a_b", "a_b-2", "a_b-3"}),
+        (["Run", "run"], {"Run", "run-2"}),  # the same file on Windows and macOS
+        (["a/b", "a:b", "a_b-2"], {"a_b", "a_b-2", "a_b-2-2"}),
+        (["x" * 300, "x" * 301], {"x" * 100, "x" * 100 + "-2"}),
+        (["\u00e9" * 150], {"\u00e9" * 50}),  # two bytes each, so the limit is 50 characters
+    ],
+)
+@pytest.mark.parametrize("command", ["analyze", "monitor"])
+def test_every_trace_gets_its_own_report_file(capsys, tmp_path, command, trace_ids, stems):
+    event = {"span_id": "s", "event_type": "llm_call", "timestamp": "2026-01-15T10:00:00Z"}
+    path, out_dir = tmp_path / "t.json", tmp_path / "out"
+    path.write_text(json.dumps([{**event, "trace_id": t} for t in trace_ids]), encoding="utf-8")
+    if command == "analyze":
+        code, _, _ = run(capsys, "analyze", path, "--format", "json", "--output-dir", out_dir)
+    else:
+        code, _, _ = run(capsys, "monitor", "--replay", path, "--report-dir", out_dir)
+    files = list(out_dir.iterdir())
+    assert code == 0 and {f.stem for f in files} == stems
+    written = {json.loads(f.read_text(encoding="utf-8"))["execution_overview"]["trace_id"] for f in files}
+    assert written == set(trace_ids)
+
+
+def test_the_same_trace_id_in_two_files_keeps_both_reports(capsys, tmp_path):
+    traces = tmp_path / "traces"
+    traces.mkdir()
+    event = {"trace_id": "t", "span_id": "s", "event_type": "llm_call", "timestamp": "2026-01-15T10:00:00Z"}
+    for name in ("one.json", "two.json"):
+        (traces / name).write_text(json.dumps([event]), encoding="utf-8")
+    code, _, _ = run(capsys, "analyze", traces, "--format", "json", "--output-dir", tmp_path / "out")
+    assert code == 0 and {f.name for f in (tmp_path / "out").iterdir()} == {"t.json", "t-2.json"}
