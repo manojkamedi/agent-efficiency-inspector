@@ -337,7 +337,7 @@ def _finish_monitor(monitor: LiveMonitor, settings: Settings, report_dir: Path |
         report_dir.mkdir(parents=True, exist_ok=True)
         for report in reports:
             name = "".join(c if c.isalnum() or c in "-_." else "_" for c in report["execution_overview"]["trace_id"])
-            (report_dir / f"{name}.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
+            (report_dir / f"{name}.json").write_text(json_text(report) + "\n", encoding="utf-8", newline="\n")
         print(f"wrote {len(reports)} report(s) to {report_dir}", file=sys.stderr)
 
 

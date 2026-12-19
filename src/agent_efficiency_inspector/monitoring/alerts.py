@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, TextIO
 
-from ..reporting.formatting import neutralize_ci_commands
+from ..reporting.formatting import escape_json_commands, neutralize_ci_commands
 
 AlertSink = Callable[["Alert"], None]
 
@@ -70,7 +70,7 @@ class JsonlSink:
 
     def __call__(self, alert: Alert) -> None:
         with self._lock, self._path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(alert.to_dict()) + "\n")
+            handle.write(escape_json_commands(json.dumps(alert.to_dict())) + "\n")
 
 
 class ListSink:
