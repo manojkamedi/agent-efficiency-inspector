@@ -18,7 +18,7 @@ from ..config.settings import Settings
 from ..schema.findings import STATUS_INSUFFICIENT, Finding
 
 REPORT_SCHEMA_VERSION = "1.0"
-TOOL_NAME = "manoj-agent-efficiency-inspector"
+TOOL_NAME = "agent-efficiency-inspector"
 _FINGERPRINT_TOKEN = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{8,16}(?![0-9A-Za-z])")
 _SIGNATURE_TOKEN = re.compile(r"\b([A-Za-z_][\w.]*):[0-9a-f]{8,12}\b")
 

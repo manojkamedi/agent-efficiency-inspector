@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "manoj-agent-efficiency-inspector"
+name = "agent-efficiency-inspector"
 version = "0.1.0"
 description = "Deterministic, framework-agnostic analysis of wasted tokens, retries and loops in AI agent traces."
 readme = "README.md"
@@ -37,13 +37,13 @@ Changelog = "https://github.com/manojkamedi/agent-efficiency-inspector/blob/main
 dev = ["pytest>=7.4", "ruff>=0.5", "mypy>=1.8", "types-PyYAML", "types-jsonschema"]
 
 [project.scripts]
-manoj-inspector = "manoj_agent_efficiency_inspector.cli.main:main"
+agent-efficiency-inspector = "agent_efficiency_inspector.cli.main:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-manoj_agent_efficiency_inspector = [
+agent_efficiency_inspector = [
     "schema/data/*.json",
     "config/*.yaml",
     "reporting/assets/*",
@@ -69,7 +69,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 ignore = ["E501", "SIM117"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["manoj_agent_efficiency_inspector", "benchmarks", "tests"]
+known-first-party = ["agent_efficiency_inspector", "benchmarks", "tests"]
 
 [tool.mypy]
 python_version = "3.10"

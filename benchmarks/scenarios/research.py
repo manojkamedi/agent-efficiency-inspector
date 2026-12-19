@@ -11,7 +11,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
-from manoj_agent_efficiency_inspector.testing import TraceBuilder, seg
+from agent_efficiency_inspector.testing import TraceBuilder, seg
 
 from ..common import Scenario, call_cost, expect, llm_events
 

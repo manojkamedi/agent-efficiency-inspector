@@ -3,7 +3,7 @@
 The adapter reads the span and trace objects the SDK exports, as a JSON array, JSONL, or a `{"data": [...]}` envelope.
 
 ```bash
-manoj-inspector analyze example_trace.json
+agent-efficiency-inspector analyze example_trace.json
 ```
 
 [`example_trace.json`](example_trace.json) is a Triage agent that hands off to a Billing agent, which calls `lookup_invoice` three times with identical arguments and results. The inspector reports AEI-003 and prices the run from the `usage` objects.

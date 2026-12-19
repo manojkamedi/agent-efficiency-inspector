@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
+from agent_efficiency_inspector.testing import TraceBuilder, seg
 from benchmarks.scenarios import all_scenarios
-from manoj_agent_efficiency_inspector.testing import TraceBuilder, seg
 from tests.helpers import analyze, rule_ids
 
 NEGATIVE = [s for s in all_scenarios() if s.category == "negative"]

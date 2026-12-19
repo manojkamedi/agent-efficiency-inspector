@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/manojkamedi/agent-efficiency-inspector/schemas/report.schema.json",
-  "title": "Manoj Agent Efficiency Inspector report",
+  "title": "Agent Efficiency Inspector report",
   "description": "Report for one trace, or a batch envelope wrapping several. Schema version 1.0. Reports never contain raw prompts, tool arguments or tool results.",
   "oneOf": [{ "$ref": "#/$defs/traceReport" }, { "$ref": "#/$defs/batchReport" }],
   "$defs": {

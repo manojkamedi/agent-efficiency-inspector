@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from manoj_agent_efficiency_inspector.cli.main import main
-from manoj_agent_efficiency_inspector.schema import SchemaValidator
+from agent_efficiency_inspector.cli.main import main
+from agent_efficiency_inspector.schema import SchemaValidator
 
 PRIMARY = "examples/multi_agent_research_loop.json"
 NORMAL = "examples/normal_execution.json"
@@ -167,6 +167,6 @@ def test_module_entry_point_runs(project_root):
     import subprocess
     import sys
 
-    result = subprocess.run([sys.executable, "-m", "manoj_agent_efficiency_inspector", "rules", "list", "--format", "json"], capture_output=True, text=True, cwd=project_root, env={"PYTHONPATH": str(project_root / "src"), "SYSTEMROOT": __import__("os").environ.get("SYSTEMROOT", "")})
+    result = subprocess.run([sys.executable, "-m", "agent_efficiency_inspector", "rules", "list", "--format", "json"], capture_output=True, text=True, cwd=project_root, env={"PYTHONPATH": str(project_root / "src"), "SYSTEMROOT": __import__("os").environ.get("SYSTEMROOT", "")})
     assert result.returncode == 0 and len(json.loads(result.stdout)) == 12
     assert Path(project_root / "pyproject.toml").exists()

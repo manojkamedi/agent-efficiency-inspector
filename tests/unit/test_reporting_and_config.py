@@ -6,17 +6,16 @@ import re
 import pytest
 import yaml
 
-from benchmarks.scenarios import all_scenarios, research
-from manoj_agent_efficiency_inspector.analysis import analyze_raw_events
-from manoj_agent_efficiency_inspector.config import (
+from agent_efficiency_inspector.analysis import analyze_raw_events
+from agent_efficiency_inspector.config import (
     ConfigError,
     Settings,
     default_config_text,
     example_pricing_text,
     validate_config,
 )
-from manoj_agent_efficiency_inspector.config.settings import discover_config
-from manoj_agent_efficiency_inspector.reporting import (
+from agent_efficiency_inspector.config.settings import discover_config
+from agent_efficiency_inspector.reporting import (
     build_batch_report,
     build_report,
     compare_runs,
@@ -29,8 +28,9 @@ from manoj_agent_efficiency_inspector.reporting import (
     render_sarif,
     render_text,
 )
-from manoj_agent_efficiency_inspector.schema import SchemaValidator
-from manoj_agent_efficiency_inspector.testing import TraceBuilder
+from agent_efficiency_inspector.schema import SchemaValidator
+from agent_efficiency_inspector.testing import TraceBuilder
+from benchmarks.scenarios import all_scenarios, research
 from tests.helpers import analyze
 
 SPEC_SECTIONS = ["Execution overview", "Detected inefficiencies", "Token consumption", "Financial impact", "Remediation", "Data quality"]
@@ -40,7 +40,7 @@ SPEC_SECTIONS = ["Execution overview", "Detected inefficiencies", "Token consump
 def primary_report():
     from pathlib import Path
 
-    from manoj_agent_efficiency_inspector.accounting import PricingCatalog
+    from agent_efficiency_inspector.accounting import PricingCatalog
 
     settings = Settings()
     settings.pricing = PricingCatalog.from_file(Path(__file__).resolve().parents[2] / "benchmarks" / "pricing.yaml")
@@ -197,7 +197,7 @@ def test_invalid_configuration_is_reported_with_the_reason(bad, expected):
 
 
 def test_config_overrides_reach_the_rules_and_pricing_file_wins(tmp_path, pricing_path):
-    cfg = tmp_path / "manoj-inspector.yaml"
+    cfg = tmp_path / "agent-efficiency-inspector.yaml"
     cfg.write_text("rules:\n  AEI-003:\n    min_repeats: 9\nnormalization:\n  fingerprint_salt: pepper\n", encoding="utf-8")
     settings = Settings.load(cfg, pricing_path=pricing_path)
     assert settings.rule_config("AEI-003") == {"min_repeats": 9}

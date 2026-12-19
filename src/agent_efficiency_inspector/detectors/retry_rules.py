@@ -235,7 +235,7 @@ class BlindRetries(Rule):
                 expected_impact=f"Removes {max(attempts - 1, 0)} of {attempts} attempts for this operation.",
                 validation_steps=[
                     "Replay the workload and confirm the operation runs once for a permanent error.",
-                    "Re-run manoj-inspector analyze and confirm AEI-001 no longer appears for this operation.",
+                    "Re-run agent-efficiency-inspector analyze and confirm AEI-001 no longer appears for this operation.",
                 ],
             )
         ]
@@ -353,7 +353,7 @@ class RetryMultiplication(Rule):
                 ),
                 validation_steps=[
                     "Force a failure in staging and count the requests that reach the provider.",
-                    "Re-run manoj-inspector analyze and confirm retry_amplification stays at or below your budget.",
+                    "Re-run agent-efficiency-inspector analyze and confirm retry_amplification stays at or below your budget.",
                 ],
             )
         ]

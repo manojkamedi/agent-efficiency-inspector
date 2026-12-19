@@ -7,9 +7,9 @@ What a good run of this skill looks like. The numbers come from the repository's
 **Agent runs** (it does not open the trace):
 
 ```bash
-manoj-inspector --version
-manoj-inspector validate traces/run-0412.json
-manoj-inspector analyze traces/run-0412.json --pricing rates.yaml
+agent-efficiency-inspector --version
+agent-efficiency-inspector validate traces/run-0412.json
+agent-efficiency-inspector analyze traces/run-0412.json --pricing rates.yaml
 ```
 
 `validate` reports `canonical, 41 event(s), 0 invalid`, so the format is fine.
@@ -33,7 +33,7 @@ manoj-inspector analyze traces/run-0412.json --pricing rates.yaml
 **Agent finishes** by telling the user how to confirm: run the workflow again, save the trace, and run
 
 ```bash
-manoj-inspector compare traces/run-0412.json traces/run-0413.json --pricing rates.yaml
+agent-efficiency-inspector compare traces/run-0412.json traces/run-0413.json --pricing rates.yaml
 ```
 
 so the improvement is measured rather than estimated.

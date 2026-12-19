@@ -1,7 +1,7 @@
 {
   "report_schema_version": "1.0",
   "tool": {
-    "name": "manoj-agent-efficiency-inspector",
+    "name": "agent-efficiency-inspector",
     "version": "0.1.0",
     "deterministic": true,
     "llm_used": false
@@ -140,7 +140,7 @@
           "validation_steps": [
             "Replay the workflow and confirm each (agent, task) pair is delegated once unless requirements change.",
             "Confirm that adding a genuinely new requirement still triggers a fresh delegation.",
-            "Re-run manoj-inspector analyze and confirm AEI-006 no longer appears."
+            "Re-run agent-efficiency-inspector analyze and confirm AEI-006 no longer appears."
           ]
         }
       ],
@@ -266,7 +266,7 @@
           "validation_steps": [
             "Replay the workflow and confirm each (agent, task) pair is delegated once unless requirements change.",
             "Confirm that adding a genuinely new requirement still triggers a fresh delegation.",
-            "Re-run manoj-inspector analyze and confirm AEI-006 no longer appears."
+            "Re-run agent-efficiency-inspector analyze and confirm AEI-006 no longer appears."
           ]
         }
       ],
@@ -568,7 +568,7 @@
           "expected_impact": "Removes about 40500 duplicate input tokens in this trace and flattens context growth.",
           "validation_steps": [
             "Log segment fingerprints per call and confirm none repeats inside a prompt.",
-            "Re-run manoj-inspector analyze and confirm the Token Replay Ratio drops."
+            "Re-run agent-efficiency-inspector analyze and confirm the Token Replay Ratio drops."
           ]
         }
       ],
@@ -990,7 +990,7 @@
       "validation_steps": [
         "Replay the workflow and confirm each (agent, task) pair is delegated once unless requirements change.",
         "Confirm that adding a genuinely new requirement still triggers a fresh delegation.",
-        "Re-run manoj-inspector analyze and confirm AEI-006 no longer appears."
+        "Re-run agent-efficiency-inspector analyze and confirm AEI-006 no longer appears."
       ]
     },
     {
@@ -1013,7 +1013,7 @@
       "validation_steps": [
         "Replay the workflow and confirm each (agent, task) pair is delegated once unless requirements change.",
         "Confirm that adding a genuinely new requirement still triggers a fresh delegation.",
-        "Re-run manoj-inspector analyze and confirm AEI-006 no longer appears."
+        "Re-run agent-efficiency-inspector analyze and confirm AEI-006 no longer appears."
       ]
     },
     {
@@ -1057,7 +1057,7 @@
       ],
       "validation_steps": [
         "Log segment fingerprints per call and confirm none repeats inside a prompt.",
-        "Re-run manoj-inspector analyze and confirm the Token Replay Ratio drops."
+        "Re-run agent-efficiency-inspector analyze and confirm the Token Replay Ratio drops."
       ]
     },
     {

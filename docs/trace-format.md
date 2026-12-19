@@ -1,6 +1,6 @@
 # Canonical trace format
 
-Schema version 1.0. The JSON Schema is [`schemas/event.schema.json`](../schemas/event.schema.json). Validate files with `manoj-inspector validate`.
+Schema version 1.0. The JSON Schema is [`schemas/event.schema.json`](../schemas/event.schema.json). Validate files with `agent-efficiency-inspector validate`.
 
 A trace is a set of **events**. One event is one span-like unit of work: an agent run, an LLM call, a tool call, a delegation, a transport attempt. Events link by `span_id` and `parent_span_id`. File order does not matter; the analyzer sorts by time and rebuilds the hierarchy, so a child may appear before its parent (OpenTelemetry exporters send children first).
 
@@ -69,11 +69,11 @@ Where the standard conventions have no field, set these on spans. They override 
 
 | Attribute | Canonical field |
 |---|---|
-| `manoj.event_type` | `event_type` (for example `delegation`) |
-| `manoj.target_agent`, `manoj.agent_name` | `target_agent_name`, `agent_name` |
-| `manoj.task.fingerprint`, `manoj.task.state`, `manoj.state.fingerprint` | `task_fingerprint`, `task_state`, `state_fingerprint` |
-| `manoj.operation_id`, `manoj.execution.attempt`, `manoj.retry.layer` | retry identity |
-| `manoj.purpose`, `manoj.completion.status`, `manoj.corpus.fingerprint` | `purpose`, `task_completion_status`, `corpus_fingerprint` |
-| `manoj.tool.arguments.fingerprint`, `manoj.tool.result.fingerprint`, `manoj.tool.result.tokens` | tool hashes and size |
-| `manoj.document.ids`, `manoj.document.fingerprints`, `manoj.consumed.fingerprints`, `manoj.prompt.segments` | JSON arrays |
-| `manoj.error.signature`, `manoj.session_id`, `manoj.workflow_id` | `error_signature`, `session_id`, `workflow_id` |
+| `aei.event_type` | `event_type` (for example `delegation`) |
+| `aei.target_agent`, `aei.agent_name` | `target_agent_name`, `agent_name` |
+| `aei.task.fingerprint`, `aei.task.state`, `aei.state.fingerprint` | `task_fingerprint`, `task_state`, `state_fingerprint` |
+| `aei.operation_id`, `aei.execution.attempt`, `aei.retry.layer` | retry identity |
+| `aei.purpose`, `aei.completion.status`, `aei.corpus.fingerprint` | `purpose`, `task_completion_status`, `corpus_fingerprint` |
+| `aei.tool.arguments.fingerprint`, `aei.tool.result.fingerprint`, `aei.tool.result.tokens` | tool hashes and size |
+| `aei.document.ids`, `aei.document.fingerprints`, `aei.consumed.fingerprints`, `aei.prompt.segments` | JSON arrays |
+| `aei.error.signature`, `aei.session_id`, `aei.workflow_id` | `error_signature`, `session_id`, `workflow_id` |

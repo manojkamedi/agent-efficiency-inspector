@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from manoj_agent_efficiency_inspector.analysis import TraceAnalysis, analyze_raw_events
-from manoj_agent_efficiency_inspector.config import Settings
-from manoj_agent_efficiency_inspector.schema import Finding
-from manoj_agent_efficiency_inspector.testing import TraceBuilder
+from agent_efficiency_inspector.analysis import TraceAnalysis, analyze_raw_events
+from agent_efficiency_inspector.config import Settings
+from agent_efficiency_inspector.schema import Finding
+from agent_efficiency_inspector.testing import TraceBuilder
 
 
 def analyze(source: TraceBuilder | Iterable[dict[str, Any]], settings: Settings | None = None, **overrides: dict[str, Any]) -> TraceAnalysis:

@@ -23,7 +23,7 @@ def render_html(report: dict[str, Any]) -> str:
 
 def render_dashboard(reports: list[dict[str, Any]]) -> str:
     """Multi-trace dashboard: key figures, cost, anti-pattern counts, history, graph and timeline."""
-    meta = reports[0] if reports else {"generated_at": "", "tool": {"name": "manoj-agent-efficiency-inspector", "version": ""}}
+    meta = reports[0] if reports else {"generated_at": "", "tool": {"name": "agent-efficiency-inspector", "version": ""}}
     return _template().replace(
         "__REPORT_DATA__", _embed({"reports": reports, "generated_at": meta["generated_at"], "tool": meta["tool"]})
     )

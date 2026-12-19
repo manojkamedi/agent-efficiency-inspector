@@ -4,14 +4,14 @@ import json
 
 import pytest
 
-from manoj_agent_efficiency_inspector.analysis import analyze_path
-from manoj_agent_efficiency_inspector.ingestion import (
+from agent_efficiency_inspector.analysis import analyze_path
+from agent_efficiency_inspector.ingestion import (
     EventPipeline,
     IngestError,
     ingest_file,
     ingest_path,
 )
-from manoj_agent_efficiency_inspector.testing import TraceBuilder
+from agent_efficiency_inspector.testing import TraceBuilder
 
 
 def small_trace(trace_id="t1"):

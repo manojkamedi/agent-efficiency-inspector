@@ -255,7 +255,7 @@ class ContextReplay(Rule):
                 expected_impact=f"Removes about {dup} duplicate input tokens in this trace and flattens context growth.",
                 validation_steps=[
                     "Log segment fingerprints per call and confirm none repeats inside a prompt.",
-                    "Re-run manoj-inspector analyze and confirm the Token Replay Ratio drops.",
+                    "Re-run agent-efficiency-inspector analyze and confirm the Token Replay Ratio drops.",
                 ],
             )
         ]

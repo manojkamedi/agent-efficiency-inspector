@@ -36,7 +36,7 @@ jobs:
       - name: Generated docs and schemas are current
         run: |
           python scripts/gen_rule_docs.py --check
-          python -m manoj_agent_efficiency_inspector schema --out _temp/schemas
+          python -m agent_efficiency_inspector schema --out _temp/schemas
           python -c "import filecmp,sys; sys.exit(0 if not filecmp.dircmp('schemas','_temp/schemas').diff_files else 1)"
 
   install-check:
@@ -52,8 +52,8 @@ jobs:
           python -m build --wheel
           python -m venv _temp/venv
           _temp/venv/bin/pip install dist/*.whl
-          _temp/venv/bin/manoj-inspector --version
-          _temp/venv/bin/manoj-inspector analyze examples/multi_agent_research_loop.json --format github --fail-on critical
+          _temp/venv/bin/agent-efficiency-inspector --version
+          _temp/venv/bin/agent-efficiency-inspector analyze examples/multi_agent_research_loop.json --format github --fail-on critical
 
   analyze-examples:
     runs-on: ubuntu-latest
@@ -64,7 +64,7 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install .
       - name: Analyze the example traces and keep a SARIF file
-        run: manoj-inspector analyze examples --format sarif -o inspector.sarif
+        run: agent-efficiency-inspector analyze examples --format sarif -o inspector.sarif
       - uses: actions/upload-artifact@v4
         with:
           name: inspector-sarif

@@ -1,7 +1,7 @@
 # ILLUSTRATIVE PRICES ONLY. These are not any provider's real rates.
 # Replace with your own rate card before trusting a monetary figure.
 pricing_version: "example-2026-01"
-pricing_source: "illustrative values shipped with manoj-agent-efficiency-inspector"
+pricing_source: "illustrative values shipped with agent-efficiency-inspector"
 
 pricing:
   example_provider:

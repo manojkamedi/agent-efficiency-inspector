@@ -28,18 +28,18 @@ import time
 from pathlib import Path
 from typing import Any
 
-from manoj_agent_efficiency_inspector import __version__
-from manoj_agent_efficiency_inspector.accounting import PricingCatalog
-from manoj_agent_efficiency_inspector.analysis import (
+from agent_efficiency_inspector import __version__
+from agent_efficiency_inspector.accounting import PricingCatalog
+from agent_efficiency_inspector.analysis import (
     Analyzer,
     TraceAnalysis,
     analyze_raw_events,
     make_pipeline,
 )
-from manoj_agent_efficiency_inspector.config import Settings
-from manoj_agent_efficiency_inspector.monitoring import ListSink, LiveMonitor, replay
-from manoj_agent_efficiency_inspector.reporting import compare_runs
-from manoj_agent_efficiency_inspector.testing import TraceBuilder, seg
+from agent_efficiency_inspector.config import Settings
+from agent_efficiency_inspector.monitoring import ListSink, LiveMonitor, replay
+from agent_efficiency_inspector.reporting import compare_runs
+from agent_efficiency_inspector.testing import TraceBuilder, seg
 
 from .common import Scenario
 from .scenarios import all_scenarios
@@ -74,7 +74,7 @@ def score_detection(scenarios: list[Scenario], analyses: dict[str, TraceAnalysis
     insufficient_expected = insufficient_hit = unexpected_insufficient = 0
     details: list[dict[str, Any]] = []
     all_rules = sorted({f.rule_id for a in analyses.values() for f in a.findings} | {e["rule_id"] for s in scenarios for e in s.expected})
-    from manoj_agent_efficiency_inspector.detectors import RULES
+    from agent_efficiency_inspector.detectors import RULES
 
     for scenario in scenarios:
         analysis = analyses[scenario.name]
@@ -439,7 +439,7 @@ def to_markdown(result: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run the Manoj Agent Efficiency Inspector benchmark suite.")
+    parser = argparse.ArgumentParser(description="Run the Agent Efficiency Inspector benchmark suite.")
     parser.add_argument("--check", action="store_true", help="exit 1 if a regression floor is missed")
     parser.add_argument("--no-timing", action="store_true", help="skip the (non-deterministic) overhead runs")
     parser.add_argument("--out", default=str(ROOT / "results"))

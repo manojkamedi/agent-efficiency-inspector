@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from manoj_agent_efficiency_inspector.analysis import analyze_path, analyze_raw_events
-from manoj_agent_efficiency_inspector.normalization import fingerprint, fingerprint_text
-from manoj_agent_efficiency_inspector.sdk import Tracer
+from agent_efficiency_inspector.analysis import analyze_path, analyze_raw_events
+from agent_efficiency_inspector.normalization import fingerprint, fingerprint_text
+from agent_efficiency_inspector.sdk import Tracer
 from tests.helpers import by_rule
 
 SECRET = "ACCOUNT-9921-PRIVATE"
@@ -98,7 +98,7 @@ def test_python_sdk_is_safe_across_threads():
 
 
 def test_sdk_events_validate_against_the_schema(tmp_path):
-    from manoj_agent_efficiency_inspector.schema import EventValidator
+    from agent_efficiency_inspector.schema import EventValidator
 
     tracer = Tracer()
     agent_run_with_repeated_search(tracer)
@@ -112,7 +112,7 @@ pytestmark_node = pytest.mark.skipif(NODE is None, reason="node is not installed
 
 
 def run_node(tmp_path: Path, project_root: Path, body: str) -> subprocess.CompletedProcess:
-    emitter = (project_root / "integrations" / "custom" / "js" / "manoj_emitter.mjs").as_uri()
+    emitter = (project_root / "integrations" / "custom" / "js" / "agent_emitter.mjs").as_uri()
     script = tmp_path / "script.mjs"
     script.write_text(f'import {{ Tracer, fingerprint, fingerprintText }} from "{emitter}";\n{body}', encoding="utf-8")
     return subprocess.run([NODE, str(script)], capture_output=True, text=True, cwd=tmp_path, timeout=60)

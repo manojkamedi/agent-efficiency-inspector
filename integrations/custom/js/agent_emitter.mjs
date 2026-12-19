@@ -1,6 +1,6 @@
 // Minimal canonical-event emitter for custom JavaScript / TypeScript agents.
 //
-//   import { Tracer } from "./manoj_emitter.mjs";
+//   import { Tracer } from "./agent_emitter.mjs";
 //   const tracer = new Tracer({ file: "traces/run.jsonl", workflowId: "research" });
 //   await tracer.span("agent_run", { agent_name: "orchestrator" }, async (agent) => {
 //     await tracer.span("tool_call", { tool_name: "search" }, async (call) => {

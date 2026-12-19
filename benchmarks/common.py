@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
-from manoj_agent_efficiency_inspector.testing import TraceBuilder
+from agent_efficiency_inspector.testing import TraceBuilder
 
 # model -> (input, output, cached input) per million tokens. Mirrors benchmarks/pricing.yaml.
 RATES: dict[str, tuple[Decimal, Decimal, Decimal]] = {

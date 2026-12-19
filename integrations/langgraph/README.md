@@ -9,8 +9,8 @@ The OpenTelemetry GenAI conventions say `invoke_workflow` fits an application-de
 ## Plan
 
 1. Capture a real trace from a small LangGraph app with a loop, a tool node and a retry policy, once through an OpenTelemetry instrumentation and once through callbacks.
-2. If the OpenTelemetry route works with the OTLP adapter, document the required settings and add the capture as a fixture. If node boundaries, retries or state are missing, add the `manoj.*` attributes in a thin callback handler.
-3. Otherwise write a callback handler that uses the Python SDK (`manoj_agent_efficiency_inspector.sdk.Tracer`) to emit canonical events, with graph nodes as spans, node retries as attempts with a shared `operation_id`, and a state fingerprint after each step.
+2. If the OpenTelemetry route works with the OTLP adapter, document the required settings and add the capture as a fixture. If node boundaries, retries or state are missing, add the `aei.*` attributes in a thin callback handler.
+3. Otherwise write a callback handler that uses the Python SDK (`agent_efficiency_inspector.sdk.Tracer`) to emit canonical events, with graph nodes as spans, node retries as attempts with a shared `operation_id`, and a state fingerprint after each step.
 4. Only then add LangGraph to the support table.
 
 ## Until then
@@ -18,7 +18,7 @@ The OpenTelemetry GenAI conventions say `invoke_workflow` fits an application-de
 The Python SDK works inside any callback or listener. A node wrapper is enough to get useful rules:
 
 ```python
-from manoj_agent_efficiency_inspector.sdk import Tracer
+from agent_efficiency_inspector.sdk import Tracer
 
 tracer = Tracer("traces/graph-run.jsonl", workflow_id="my-graph", framework_name="langgraph-manual")
 

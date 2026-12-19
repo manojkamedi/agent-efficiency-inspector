@@ -1,4 +1,4 @@
-# Manoj Agent Efficiency Inspector
+# Agent Efficiency Inspector
 
 Find out where your AI agents waste tokens, and prove it from the trace.
 
@@ -7,7 +7,7 @@ The inspector reads execution traces from agents (any framework that can export 
 It is deterministic. Detection uses hashes, span hierarchy, sliding windows and arithmetic. **No LLM is called to analyze a trace**, and nothing leaves your machine.
 
 ```text
-$ manoj-inspector analyze examples/multi_agent_research_loop.json --pricing benchmarks/pricing.yaml
+$ agent-efficiency-inspector analyze examples/multi_agent_research_loop.json --pricing benchmarks/pricing.yaml
 
 Trace trace-research-loop-001  |  workflow research-workflow  |  framework custom-python
 Agents: orchestrator, research, summarizer
@@ -52,7 +52,7 @@ The goal is not fewer LLM calls. The goal is no *unnecessary* ones. A retry that
 
 ```bash
 pip install .            # from a clone
-manoj-inspector --version
+agent-efficiency-inspector --version
 ```
 
 Declares Python 3.10 or newer; the test suite has been run on 3.10 to 3.14. Runtime dependencies are `jsonschema` and `PyYAML`. Everything else is the standard library.
@@ -60,27 +60,27 @@ Declares Python 3.10 or newer; the test suite has been run on 3.10 to 3.14. Runt
 ## Use it
 
 ```bash
-manoj-inspector analyze trace.json                       # one trace, text report
-manoj-inspector analyze ./traces/ --format json          # a directory, batch JSON
-manoj-inspector analyze trace.json --format markdown -o report.md
-manoj-inspector analyze trace.json --format html -o report.html      # self-contained page
-manoj-inspector analyze ./traces/ --format sarif -o inspector.sarif  # code-scanning UIs
-manoj-inspector analyze trace.json --format github --fail-on high    # CI annotations and exit code
-manoj-inspector compare baseline.json optimized.json     # cost per successful task, findings resolved
-manoj-inspector dashboard ./traces/ -o dashboard.html    # multi-trace dashboard
-manoj-inspector rules list                               # every rule, threshold and required telemetry
-manoj-inspector config validate manoj-inspector.yaml
-manoj-inspector validate ./traces/                       # schema-check traces without analyzing
-manoj-inspector monitor --endpoint localhost:4318        # live mode, see below
-manoj-inspector --log-level info --log-format json analyze trace.json   # structured logs on stderr (ids and counts, never content)
+agent-efficiency-inspector analyze trace.json                       # one trace, text report
+agent-efficiency-inspector analyze ./traces/ --format json          # a directory, batch JSON
+agent-efficiency-inspector analyze trace.json --format markdown -o report.md
+agent-efficiency-inspector analyze trace.json --format html -o report.html      # self-contained page
+agent-efficiency-inspector analyze ./traces/ --format sarif -o inspector.sarif  # code-scanning UIs
+agent-efficiency-inspector analyze trace.json --format github --fail-on high    # CI annotations and exit code
+agent-efficiency-inspector compare baseline.json optimized.json     # cost per successful task, findings resolved
+agent-efficiency-inspector dashboard ./traces/ -o dashboard.html    # multi-trace dashboard
+agent-efficiency-inspector rules list                               # every rule, threshold and required telemetry
+agent-efficiency-inspector config validate agent-efficiency-inspector.yaml
+agent-efficiency-inspector validate ./traces/                       # schema-check traces without analyzing
+agent-efficiency-inspector monitor --endpoint localhost:4318        # live mode, see below
+agent-efficiency-inspector --log-level info --log-format json analyze trace.json   # structured logs on stderr (ids and counts, never content)
 ```
 
-Add `--pricing rates.yaml` to get money figures. Without a pricing file you get tokens and no invented currency amount. [`manoj-inspector config pricing-example`](src/manoj_agent_efficiency_inspector/config/pricing.example.yaml) prints the format.
+Add `--pricing rates.yaml` to get money figures. Without a pricing file you get tokens and no invented currency amount. [`agent-efficiency-inspector config pricing-example`](src/agent_efficiency_inspector/config/pricing.example.yaml) prints the format.
 
 ### Two modes, one engine
 
 - **Offline**: JSON, JSONL and OTLP/JSON files, single traces or whole directories, baseline comparison.
-- **Live**: `manoj-inspector monitor` runs a local OTLP/HTTP (JSON) receiver on loopback. It rebuilds each trace's graph as spans arrive, runs the same rules, and raises alerts. Findings are *provisional* while a trace is open. They can become *confirmed* only when the trace finishes and looks complete (a root span, no missing parents, a terminated root). A trace that goes idle is finalized as incomplete and stays provisional, so an unfinished run is never called a confirmed loop.
+- **Live**: `agent-efficiency-inspector monitor` runs a local OTLP/HTTP (JSON) receiver on loopback. It rebuilds each trace's graph as spans arrive, runs the same rules, and raises alerts. Findings are *provisional* while a trace is open. They can become *confirmed* only when the trace finishes and looks complete (a root span, no missing parents, a terminated root). A trace that goes idle is finalized as incomplete and stays provisional, so an unfinished run is never called a confirmed loop.
 
 ## Getting traces in
 
@@ -90,8 +90,8 @@ Add `--pricing rates.yaml` to get money figures. Without a pricing file you get 
 | OpenTelemetry OTLP/JSON, GenAI semantic conventions | Implemented, tested on fixtures modeled on the conventions |
 | OpenInference attributes (over OTLP/JSON) | Implemented, tested on fixtures modeled on the conventions |
 | OpenAI Agents SDK trace export | Implemented, tested on a fixture modeled on the documented shape |
-| Custom Python agents ([`sdk.py`](src/manoj_agent_efficiency_inspector/sdk.py)) | Implemented and tested |
-| Custom JavaScript / TypeScript agents ([emitter](integrations/custom/js/manoj_emitter.mjs)) | Implemented and tested with Node 24 (plain JavaScript; usable from TypeScript) |
+| Custom Python agents ([`sdk.py`](src/agent_efficiency_inspector/sdk.py)) | Implemented and tested |
+| Custom JavaScript / TypeScript agents ([emitter](integrations/custom/js/agent_emitter.mjs)) | Implemented and tested with Node 24 (plain JavaScript; usable from TypeScript) |
 | OTLP over protobuf | Not supported. Use `OTEL_EXPORTER_OTLP_PROTOCOL=http/json` |
 | LangGraph, CrewAI, AutoGen | **Planned.** No adapter is shipped, so no support is claimed. See [integrations](integrations/) |
 
@@ -115,11 +115,11 @@ Unknown usage is never counted as zero. See [docs/token-accounting.md](docs/toke
 Copy the annotated defaults and edit:
 
 ```bash
-manoj-inspector config default > manoj-inspector.yaml
-manoj-inspector config validate manoj-inspector.yaml
+agent-efficiency-inspector config default > agent-efficiency-inspector.yaml
+agent-efficiency-inspector config validate agent-efficiency-inspector.yaml
 ```
 
-Every rule threshold can be overridden under `rules.AEI-0xx`; `manoj-inspector rules list` shows them all.
+Every rule threshold can be overridden under `rules.AEI-0xx`; `agent-efficiency-inspector rules list` shows them all.
 
 ## Privacy
 
@@ -139,7 +139,7 @@ python -m benchmarks.run_benchmarks
 ## Repository layout
 
 ```text
-src/manoj_agent_efficiency_inspector/
+src/agent_efficiency_inspector/
   schema/ ingestion/ adapters/ normalization/   canonical model, readers, formats, fingerprints
   graph/ detectors/ scoring/                    hierarchy, the 12 rules, metrics and confidence
   accounting/ analysis/ reporting/              tokens and cost, the engine, report renderers

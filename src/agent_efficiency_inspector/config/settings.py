@@ -14,7 +14,7 @@ from ..normalization.normalizer import NormalizerConfig
 from ..schema.validation import SchemaValidator
 from ..scoring.replay import DEFAULT_REPLAY_KINDS
 
-CONFIG_FILENAMES = ("manoj-inspector.yaml", "manoj-inspector.yml", "manoj-inspector.json")
+CONFIG_FILENAMES = ("agent-efficiency-inspector.yaml", "agent-efficiency-inspector.yml", "agent-efficiency-inspector.json")
 
 
 class ConfigError(ValueError):
@@ -148,7 +148,7 @@ def validate_config(data: Mapping[str, Any]) -> list[str]:
         rule = RULES.get(rule_id) if isinstance(rule_id, str) else None
         if rule is None:
             if isinstance(rule_id, str) and rule_id.startswith("AEI-"):
-                errors.append(f"rules.{rule_id}: unknown rule id (see 'manoj-inspector rules list')")
+                errors.append(f"rules.{rule_id}: unknown rule id (see 'agent-efficiency-inspector rules list')")
             continue
         if not isinstance(overrides, Mapping):
             continue

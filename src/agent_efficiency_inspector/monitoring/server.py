@@ -37,7 +37,7 @@ def parse_endpoint(endpoint: str) -> tuple[str, int]:
 
 def _make_handler(monitor: LiveMonitor) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "manoj-inspector"
+        server_version = "agent-efficiency-inspector"
         protocol_version = "HTTP/1.1"
 
         def log_message(self, format: str, *args: Any) -> None:  # silence default access log

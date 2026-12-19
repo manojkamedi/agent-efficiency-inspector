@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/manojkamedi/agent-efficiency-inspector/schemas/event.schema.json",
-  "title": "Manoj Agent Efficiency Inspector canonical event",
+  "title": "Agent Efficiency Inspector canonical event",
   "description": "One span-like unit of agent execution. Schema version 1.0. Unknown properties are allowed for forward compatibility and are ignored (with a data-quality note). Properties marked INPUT-ONLY are fingerprinted during normalization and never stored or reported.",
   "type": "object",
   "required": [

@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from manoj_agent_efficiency_inspector.detectors import RULES
-from manoj_agent_efficiency_inspector.testing import TraceBuilder, seg
+from agent_efficiency_inspector.detectors import RULES
+from agent_efficiency_inspector.testing import TraceBuilder, seg
 from tests.helpers import analyze, by_rule, rule_ids
 
 DOCS = [f"doc-{n}" for n in range(1, 6)]
@@ -721,7 +721,7 @@ def test_every_remediation_example_is_valid_python_and_the_docs_are_current():
     import sys
     from pathlib import Path
 
-    from manoj_agent_efficiency_inspector.schema import Finding
+    from agent_efficiency_inspector.schema import Finding
 
     for rule in RULES.values():
         sample = Finding(rule.rule_id, rule.name, rule.severity, 0.8, "confirmed", "t", "", attempt_count=4)

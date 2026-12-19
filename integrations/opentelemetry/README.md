@@ -7,7 +7,7 @@ Two ways in: analyze exported files, or stream spans to the live monitor.
 Save spans as OTLP/JSON (one export request per file, or one per line as JSONL) and analyze them:
 
 ```bash
-manoj-inspector analyze example_genai_trace.otlp.json
+agent-efficiency-inspector analyze example_genai_trace.otlp.json
 ```
 
 [`example_genai_trace.otlp.json`](example_genai_trace.otlp.json) is a trace modeled on the OpenTelemetry GenAI conventions: an `invoke_agent` span, three `chat` spans with usage (including `gen_ai.usage.cache_read.input_tokens`) and three `execute_tool` spans with identical arguments. The agent span also carries aggregate usage, as many instrumentations do, and the analyzer counts it only once. [`example_hidden_retries.otlp.json`](example_hidden_retries.otlp.json) has HTTP client attempts (`http.request.resend_count`) beneath one `chat` span.
@@ -17,7 +17,7 @@ An OpenTelemetry Collector's `file` exporter writes OTLP JSON, which this reads.
 ## Live
 
 ```bash
-manoj-inspector monitor --endpoint localhost:4318
+agent-efficiency-inspector monitor --endpoint localhost:4318
 ```
 
 ```bash
@@ -39,12 +39,12 @@ Add these to your spans where they apply. They are the difference between "insuf
 from opentelemetry import trace
 
 span = trace.get_current_span()
-span.set_attribute("manoj.purpose", "summarize")            # plan, summarize, self_correction, final_answer, ...
-span.set_attribute("manoj.task.fingerprint", task_hash)     # what a delegation or agent run was asked to do
-span.set_attribute("manoj.state.fingerprint", state_hash)   # task state after this step
-span.set_attribute("manoj.operation_id", "op-17")           # shared by retries of one logical operation
-span.set_attribute("manoj.execution.attempt", 2)
-span.set_attribute("manoj.retry.layer", "application")      # application, framework or transport
+span.set_attribute("aei.purpose", "summarize")            # plan, summarize, self_correction, final_answer, ...
+span.set_attribute("aei.task.fingerprint", task_hash)     # what a delegation or agent run was asked to do
+span.set_attribute("aei.state.fingerprint", state_hash)   # task state after this step
+span.set_attribute("aei.operation_id", "op-17")           # shared by retries of one logical operation
+span.set_attribute("aei.execution.attempt", 2)
+span.set_attribute("aei.retry.layer", "application")      # application, framework or transport
 ```
 
-Hash values yourself (the Python SDK exposes `fingerprint` and `fingerprint_text` in `manoj_agent_efficiency_inspector.normalization`). Never put raw task text in these attributes.
+Hash values yourself (the Python SDK exposes `fingerprint` and `fingerprint_text` in `agent_efficiency_inspector.normalization`). Never put raw task text in these attributes.

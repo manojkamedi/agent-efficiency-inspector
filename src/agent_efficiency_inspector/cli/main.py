@@ -1,4 +1,4 @@
-"""Command line interface: ``manoj-inspector``."""
+"""Command line interface: ``agent-efficiency-inspector``."""
 
 from __future__ import annotations
 
@@ -341,7 +341,7 @@ def _finish_monitor(monitor: LiveMonitor, settings: Settings, report_dir: Path |
 
 # ---- parser ---------------------------------------------------------------------------------
 def _common(parser: argparse.ArgumentParser, *, adapter: bool = True) -> None:
-    parser.add_argument("--config", help="configuration file (default: ./manoj-inspector.yaml if present)")
+    parser.add_argument("--config", help="configuration file (default: ./agent-efficiency-inspector.yaml if present)")
     parser.add_argument("--pricing", help="pricing catalog (YAML or JSON); without one, tokens are reported and no cost is calculated")
     if adapter:
         parser.add_argument("--adapter", help="force a source adapter instead of auto-detecting (canonical, otlp-json, openai-agents)")
@@ -350,7 +350,7 @@ def _common(parser: argparse.ArgumentParser, *, adapter: bool = True) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="manoj-inspector",
+        prog="agent-efficiency-inspector",
         description="Deterministic analysis of wasted tokens, retries and loops in AI agent traces. No LLM is used.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -388,7 +388,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("config", help="validate or print configuration")
     csub = p.add_subparsers(dest="config_command", required=True)
-    cv = csub.add_parser("validate", help="validate configuration files (default: ./manoj-inspector.yaml)")
+    cv = csub.add_parser("validate", help="validate configuration files (default: ./agent-efficiency-inspector.yaml)")
     cv.add_argument("files", nargs="*")
     csub.add_parser("default", help="print the annotated default configuration")
     csub.add_parser("pricing-example", help="print an example pricing catalog (illustrative prices)")

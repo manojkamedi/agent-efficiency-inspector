@@ -1,5 +1,5 @@
-# Manoj Agent Efficiency Inspector: annotated default configuration.
-# Every key is optional. Copy this file to manoj-inspector.yaml in your project to use it.
+# Agent Efficiency Inspector: annotated default configuration.
+# Every key is optional. Copy this file to agent-efficiency-inspector.yaml in your project to use it.
 version: 1
 
 normalization:
@@ -20,7 +20,7 @@ analysis:
     - assistant_output
     - history
 
-# Per-rule overrides. Run `manoj-inspector rules list` for every threshold and its default.
+# Per-rule overrides. Run `agent-efficiency-inspector rules list` for every threshold and its default.
 rules:
   AEI-003:
     min_repeats: 3

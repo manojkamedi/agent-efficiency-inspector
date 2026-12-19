@@ -10,8 +10,8 @@ for extra in (ROOT / "src", ROOT):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
-from manoj_agent_efficiency_inspector.accounting import PricingCatalog  # noqa: E402
-from manoj_agent_efficiency_inspector.config import Settings  # noqa: E402
+from agent_efficiency_inspector.accounting import PricingCatalog  # noqa: E402
+from agent_efficiency_inspector.config import Settings  # noqa: E402
 
 
 def pytest_configure(config: pytest.Config) -> None:

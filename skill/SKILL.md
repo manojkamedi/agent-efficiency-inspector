@@ -1,11 +1,11 @@
 ---
-name: manoj-agent-efficiency-inspector
-description: Find wasted tokens, retries, loops and duplicated work in AI agent execution traces by running the deterministic manoj-inspector analyzer, then explain the findings and propose code-level fixes. Use when the user shares or points at agent traces (JSON, JSONL, OpenTelemetry OTLP/JSON, OpenAI Agents SDK exports), asks why an agent is slow, expensive or looping, wants token or cost waste quantified, asks to compare a baseline run with an optimized run, or wants live monitoring for agent loops. Trigger phrases - "analyze this agent trace", "why did this agent burn so many tokens", "is my agent looping", "find duplicate tool calls", "retry storm", "how much did the retries cost", "compare these two runs".
+name: agent-efficiency-inspector
+description: Find wasted tokens, retries, loops and duplicated work in AI agent execution traces by running the deterministic agent-efficiency-inspector analyzer, then explain the findings and propose code-level fixes. Use when the user shares or points at agent traces (JSON, JSONL, OpenTelemetry OTLP/JSON, OpenAI Agents SDK exports), asks why an agent is slow, expensive or looping, wants token or cost waste quantified, asks to compare a baseline run with an optimized run, or wants live monitoring for agent loops. Trigger phrases - "analyze this agent trace", "why did this agent burn so many tokens", "is my agent looping", "find duplicate tool calls", "retry storm", "how much did the retries cost", "compare these two runs".
 ---
 
 # Agent Efficiency Inspector
 
-This skill drives a Python tool, `manoj-inspector`. **The tool is the source of truth.** It is deterministic: it uses hashes, the span hierarchy, sliding windows and arithmetic, and it calls no LLM.
+This skill drives a Python tool, `agent-efficiency-inspector`. **The tool is the source of truth.** It is deterministic: it uses hashes, the span hierarchy, sliding windows and arithmetic, and it calls no LLM.
 
 ## The rule that matters most
 
@@ -14,19 +14,19 @@ This skill drives a Python tool, `manoj-inspector`. **The tool is the source of 
 ## Steps
 
 1. **Find the traces.** Look for `.json`, `.jsonl`, `.ndjson` files the user named, or likely folders (`traces/`, `logs/`, `otel/`, exports from an agent run). Do not open large trace files to read them; pass the path to the tool. They can be big, and their content is not needed.
-2. **Check the tool is installed.** Run `manoj-inspector --version`. If missing, see Install.
-3. **Check the format.** Supported: canonical JSON/JSONL, OTLP/JSON (OpenTelemetry GenAI and OpenInference attributes), OpenAI Agents SDK exports. Not supported: OTLP protobuf, and LangGraph, CrewAI and AutoGen exports (no adapter yet). Run `manoj-inspector validate <path>` when unsure; it reports the detected format and any invalid events without analyzing.
+2. **Check the tool is installed.** Run `agent-efficiency-inspector --version`. If missing, see Install.
+3. **Check the format.** Supported: canonical JSON/JSONL, OTLP/JSON (OpenTelemetry GenAI and OpenInference attributes), OpenAI Agents SDK exports. Not supported: OTLP protobuf, and LangGraph, CrewAI and AutoGen exports (no adapter yet). Run `agent-efficiency-inspector validate <path>` when unsure; it reports the detected format and any invalid events without analyzing.
 4. **Analyze.** Start with the text report; ask for JSON when you need exact numbers:
    ```bash
-   manoj-inspector analyze <path>                                  # readable report
-   manoj-inspector analyze <path> --format json -o report.json     # for exact figures
-   manoj-inspector analyze <path> --pricing rates.yaml             # adds money, if the user has a rate card
+   agent-efficiency-inspector analyze <path>                                  # readable report
+   agent-efficiency-inspector analyze <path> --format json -o report.json     # for exact figures
+   agent-efficiency-inspector analyze <path> --pricing rates.yaml             # adds money, if the user has a rate card
    ```
    For a directory, the same command produces a batch summary. Add `--min-severity high` to focus.
 5. **Interpret** using the section below. Quote the tool's numbers, rule ids and span ids exactly.
 6. **Explain evidence and confidence.** For each finding give the rule, severity, confidence label and number, and the two or three evidence lines. If asked why a confidence is what it is, list the `confidence_factors`.
 7. **Separate observed from estimated** (see below), every time money or tokens are mentioned.
-8. **Recommend fixes** from the finding's `remediation` (root cause, example code, expected impact, validation steps). Adapt the example to the user's code only after reading their code. Tell them how to confirm the fix: re-run the analyzer on a new trace, or use `manoj-inspector compare baseline.json optimized.json`.
+8. **Recommend fixes** from the finding's `remediation` (root cause, example code, expected impact, validation steps). Adapt the example to the user's code only after reading their code. Tell them how to confirm the fix: re-run the analyzer on a new trace, or use `agent-efficiency-inspector compare baseline.json optimized.json`.
 9. **Write the report** for the developer (template: `references/report-template.md`) when asked. `--format markdown` already produces a complete one; summarize it instead of rewriting it.
 
 ## Install
@@ -34,7 +34,7 @@ This skill drives a Python tool, `manoj-inspector`. **The tool is the source of 
 ```bash
 pip install git+https://github.com/manojkamedi/agent-efficiency-inspector
 pip install .                                         # from a clone of the repository
-manoj-inspector --version
+agent-efficiency-inspector --version
 ```
 
 Python 3.10 or newer. No API key and no network access are needed to analyze.
@@ -75,21 +75,21 @@ The tool lets legitimate repetition through and records it under `legitimate_rep
 ## Other commands
 
 ```bash
-manoj-inspector compare baseline.json optimized.json     # cost per successful task, findings resolved
-manoj-inspector analyze ./traces --format github --fail-on high    # CI annotations and exit code
-manoj-inspector analyze ./traces --format sarif -o out.sarif       # code-scanning UIs
-manoj-inspector dashboard ./traces -o dashboard.html     # multi-trace dashboard (self-contained)
-manoj-inspector rules list                               # every rule, threshold and required telemetry
-manoj-inspector rules show AEI-006
-manoj-inspector config validate manoj-inspector.yaml
-manoj-inspector monitor --endpoint localhost:4318        # live mode, OTLP/JSON over HTTP
+agent-efficiency-inspector compare baseline.json optimized.json     # cost per successful task, findings resolved
+agent-efficiency-inspector analyze ./traces --format github --fail-on high    # CI annotations and exit code
+agent-efficiency-inspector analyze ./traces --format sarif -o out.sarif       # code-scanning UIs
+agent-efficiency-inspector dashboard ./traces -o dashboard.html     # multi-trace dashboard (self-contained)
+agent-efficiency-inspector rules list                               # every rule, threshold and required telemetry
+agent-efficiency-inspector rules show AEI-006
+agent-efficiency-inspector config validate agent-efficiency-inspector.yaml
+agent-efficiency-inspector monitor --endpoint localhost:4318        # live mode, OTLP/JSON over HTTP
 ```
 
 More in `references/commands.md`.
 
 ## Configuration
 
-An optional `manoj-inspector.yaml` in the working directory (or `--config`) overrides thresholds under `rules.AEI-0xx`, sets `fingerprint_salt`, and can embed pricing. `manoj-inspector config default` prints the annotated defaults and `config validate` checks a file. Change a threshold only when the user asks or a rule's false-positive note applies; say what you changed.
+An optional `agent-efficiency-inspector.yaml` in the working directory (or `--config`) overrides thresholds under `rules.AEI-0xx`, sets `fingerprint_salt`, and can embed pricing. `agent-efficiency-inspector config default` prints the annotated defaults and `config validate` checks a file. Change a threshold only when the user asks or a rule's false-positive note applies; say what you changed.
 
 ## Privacy
 

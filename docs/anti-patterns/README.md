@@ -17,4 +17,4 @@ Twelve deterministic rules. Each page lists what the rule needs, how it decides,
 | [AEI-011](AEI-011.md) | Tool-result amplification | Reprocessing unchanged large tool outputs | medium |
 | [AEI-012](AEI-012.md) | Hidden SDK retries | Repeated transport attempts beneath application-level instrumentation | low |
 
-Run `manoj-inspector rules list` for the same information, including current thresholds, in your terminal.
+Run `agent-efficiency-inspector rules list` for the same information, including current thresholds, in your terminal.

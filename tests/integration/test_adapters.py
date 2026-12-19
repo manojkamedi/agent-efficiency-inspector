@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from manoj_agent_efficiency_inspector.adapters import OtlpJsonAdapter, adapter_names, detect_adapter
-from manoj_agent_efficiency_inspector.analysis import analyze_path
-from manoj_agent_efficiency_inspector.ingestion import IngestError, ingest_path
+from agent_efficiency_inspector.adapters import OtlpJsonAdapter, adapter_names, detect_adapter
+from agent_efficiency_inspector.analysis import analyze_path
+from agent_efficiency_inspector.ingestion import IngestError, ingest_path
 from tests.helpers import by_rule
 
 OTEL = "integrations/opentelemetry/example_genai_trace.otlp.json"
@@ -120,7 +120,7 @@ def test_jsonl_of_otlp_exports_is_accepted(tmp_path, project_root, settings):
     assert len(a.graph) == 7 and by_rule(a, "AEI-003")
 
 
-def test_manoj_extension_attributes_override_defaults():
+def test_aei_extension_attributes_override_defaults():
     doc = {
         "resourceSpans": [
             {
@@ -130,10 +130,10 @@ def test_manoj_extension_attributes_override_defaults():
                             {
                                 "traceId": "aa", "spanId": "bb", "name": "custom", "startTimeUnixNano": "1768471200000000000",
                                 "attributes": [
-                                    {"key": "manoj.event_type", "value": {"stringValue": "delegation"}},
-                                    {"key": "manoj.target_agent", "value": {"stringValue": "worker"}},
-                                    {"key": "manoj.task.fingerprint", "value": {"stringValue": "abc123"}},
-                                    {"key": "manoj.operation_id", "value": {"stringValue": "op-7"}},
+                                    {"key": "aei.event_type", "value": {"stringValue": "delegation"}},
+                                    {"key": "aei.target_agent", "value": {"stringValue": "worker"}},
+                                    {"key": "aei.task.fingerprint", "value": {"stringValue": "abc123"}},
+                                    {"key": "aei.operation_id", "value": {"stringValue": "op-7"}},
                                 ],
                             }
                         ]

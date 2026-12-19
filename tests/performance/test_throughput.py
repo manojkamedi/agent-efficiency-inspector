@@ -6,10 +6,10 @@ import time
 
 import pytest
 
+from agent_efficiency_inspector.analysis import Analyzer, make_pipeline
+from agent_efficiency_inspector.config import Settings
+from agent_efficiency_inspector.monitoring import LiveMonitor
 from benchmarks.run_benchmarks import _large_trace
-from manoj_agent_efficiency_inspector.analysis import Analyzer, make_pipeline
-from manoj_agent_efficiency_inspector.config import Settings
-from manoj_agent_efficiency_inspector.monitoring import LiveMonitor
 
 pytestmark = pytest.mark.performance
 

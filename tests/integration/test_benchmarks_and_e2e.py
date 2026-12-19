@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
+from agent_efficiency_inspector.analysis import analyze_path
+from agent_efficiency_inspector.reporting import build_report
 from benchmarks import generate_traces
 from benchmarks.run_benchmarks import run, settings_for_benchmark
 from benchmarks.scenarios import all_scenarios
-from manoj_agent_efficiency_inspector.analysis import analyze_path
-from manoj_agent_efficiency_inspector.reporting import build_report
 from tests.helpers import by_rule
 
 

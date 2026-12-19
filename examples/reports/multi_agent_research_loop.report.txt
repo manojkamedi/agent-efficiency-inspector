@@ -1,4 +1,4 @@
-manoj-agent-efficiency-inspector 0.1.0  (deterministic analysis, no LLM used)
+agent-efficiency-inspector 0.1.0  (deterministic analysis, no LLM used)
 ====================================================================================================
 Trace trace-research-loop-001  |  workflow research-workflow  |  framework custom-python
 Agents: orchestrator, research, summarizer

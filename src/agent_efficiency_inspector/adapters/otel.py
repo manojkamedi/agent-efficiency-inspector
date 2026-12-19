@@ -1,6 +1,6 @@
 """OpenTelemetry (OTLP/JSON) adapter, with OpenInference attribute support.
 
-Attribute precedence, per field: ``manoj.*`` extension attributes, then the OpenTelemetry
+Attribute precedence, per field: ``aei.*`` extension attributes, then the OpenTelemetry
 GenAI semantic conventions, then OpenInference. The GenAI conventions are still marked
 Development upstream, so several legacy spellings are accepted too.
 
@@ -184,25 +184,25 @@ class OtlpJsonAdapter(Adapter):
             "event_type": event_type,
             "timestamp": _ns(span.get("startTimeUnixNano")),
             "end_timestamp": _ns(span.get("endTimeUnixNano")),
-            "workflow_id": _first(attrs, "manoj.workflow_id") or resource.get("service.name"),
-            "session_id": _first(attrs, "manoj.session_id", "gen_ai.conversation.id", "session.id"),
+            "workflow_id": _first(attrs, "aei.workflow_id") or resource.get("service.name"),
+            "session_id": _first(attrs, "aei.session_id", "gen_ai.conversation.id", "session.id"),
             "framework_name": scope_name,
             "model_provider": _first(attrs, "gen_ai.provider.name", "gen_ai.system", "llm.provider", "llm.system"),
             "model_name": _first(attrs, "gen_ai.response.model", "gen_ai.request.model", "llm.model_name"),
-            "operation_id": _first(attrs, "manoj.operation_id"),
-            "retry_layer": _first(attrs, "manoj.retry.layer"),
-            "execution_attempt": _first_int(attrs, "manoj.execution.attempt"),
-            "purpose": _first(attrs, "manoj.purpose"),
-            "target_agent_name": _first(attrs, "manoj.target_agent"),
-            "task_completion_status": _first(attrs, "manoj.completion.status"),
-            "task_state": _first(attrs, "manoj.task.state"),
-            "state_fingerprint": _first(attrs, "manoj.state.fingerprint"),
-            "task_fingerprint": _first(attrs, "manoj.task.fingerprint"),
-            "corpus_fingerprint": _first(attrs, "manoj.corpus.fingerprint"),
-            "tool_arguments_fingerprint": _first(attrs, "manoj.tool.arguments.fingerprint"),
-            "tool_result_fingerprint": _first(attrs, "manoj.tool.result.fingerprint"),
-            "tool_result_tokens": _first_int(attrs, "manoj.tool.result.tokens"),
-            "error_signature": _first(attrs, "manoj.error.signature"),
+            "operation_id": _first(attrs, "aei.operation_id"),
+            "retry_layer": _first(attrs, "aei.retry.layer"),
+            "execution_attempt": _first_int(attrs, "aei.execution.attempt"),
+            "purpose": _first(attrs, "aei.purpose"),
+            "target_agent_name": _first(attrs, "aei.target_agent"),
+            "task_completion_status": _first(attrs, "aei.completion.status"),
+            "task_state": _first(attrs, "aei.task.state"),
+            "state_fingerprint": _first(attrs, "aei.state.fingerprint"),
+            "task_fingerprint": _first(attrs, "aei.task.fingerprint"),
+            "corpus_fingerprint": _first(attrs, "aei.corpus.fingerprint"),
+            "tool_arguments_fingerprint": _first(attrs, "aei.tool.arguments.fingerprint"),
+            "tool_result_fingerprint": _first(attrs, "aei.tool.result.fingerprint"),
+            "tool_result_tokens": _first_int(attrs, "aei.tool.result.tokens"),
+            "error_signature": _first(attrs, "aei.error.signature"),
             "input_tokens": _first_int(
                 attrs, "gen_ai.usage.input_tokens", "gen_ai.usage.prompt_tokens", "llm.token_count.prompt"
             ),
@@ -230,7 +230,7 @@ class OtlpJsonAdapter(Adapter):
         self._apply_agent(raw, attrs, name, event_type)
         self._apply_tool(raw, attrs, name, event_type)
         self._apply_llm_content(raw, attrs, event_type)
-        self._apply_manoj_lists(raw, attrs)
+        self._apply_extension_lists(raw, attrs)
         self._apply_http(raw, attrs, event_type)
         self._apply_status(raw, attrs, span, status)
         extra = {"otel.span_name": name[:120]}
@@ -241,7 +241,7 @@ class OtlpJsonAdapter(Adapter):
 
     @staticmethod
     def _event_type(attrs: Mapping[str, Any], span: Mapping[str, Any]) -> str:
-        explicit = _first(attrs, "manoj.event_type")
+        explicit = _first(attrs, "aei.event_type")
         if explicit:
             return str(explicit)
         op = str(_first(attrs, "gen_ai.operation.name") or "")
@@ -267,12 +267,12 @@ class OtlpJsonAdapter(Adapter):
 
     @staticmethod
     def _apply_agent(raw: dict[str, Any], attrs: Mapping[str, Any], name: str, event_type: str) -> None:
-        agent = _first(attrs, "gen_ai.agent.name", "agent.name", "graph.node.name", "manoj.agent_name")
+        agent = _first(attrs, "gen_ai.agent.name", "agent.name", "graph.node.name", "aei.agent_name")
         if agent is None and event_type == "agent_run" and name:
             agent = name.split(" ", 1)[1] if name.startswith("invoke_agent ") else name
         raw["agent_name"] = agent
         if event_type == "agent_run":
-            task = _first(attrs, "manoj.task.text", "input.value")
+            task = _first(attrs, "aei.task.text", "input.value")
             if task is None:
                 msgs = _messages(attrs, "gen_ai.input.messages", "llm.input_messages.")
                 if msgs:
@@ -321,12 +321,12 @@ class OtlpJsonAdapter(Adapter):
             raw["output_text"] = str(attrs["output.value"])
 
     @staticmethod
-    def _apply_manoj_lists(raw: dict[str, Any], attrs: Mapping[str, Any]) -> None:
+    def _apply_extension_lists(raw: dict[str, Any], attrs: Mapping[str, Any]) -> None:
         for attr_key, field in (
-            ("manoj.document.ids", "document_ids"),
-            ("manoj.document.fingerprints", "document_fingerprints"),
-            ("manoj.consumed.fingerprints", "consumed_fingerprints"),
-            ("manoj.prompt.segments", "prompt_segments"),
+            ("aei.document.ids", "document_ids"),
+            ("aei.document.fingerprints", "document_fingerprints"),
+            ("aei.consumed.fingerprints", "consumed_fingerprints"),
+            ("aei.prompt.segments", "prompt_segments"),
         ):
             value = _as_list(attrs.get(attr_key))
             if value:

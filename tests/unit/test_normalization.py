@@ -5,7 +5,7 @@ from datetime import timezone
 
 import pytest
 
-from manoj_agent_efficiency_inspector.normalization import (
+from agent_efficiency_inspector.normalization import (
     NormalizationError,
     Normalizer,
     fingerprint,
@@ -16,8 +16,8 @@ from manoj_agent_efficiency_inspector.normalization import (
     parse_timestamp,
     redact_text,
 )
-from manoj_agent_efficiency_inspector.normalization.fingerprint import FingerprintOptions
-from manoj_agent_efficiency_inspector.schema import EventType
+from agent_efficiency_inspector.normalization.fingerprint import FingerprintOptions
+from agent_efficiency_inspector.schema import EventType
 
 
 # ---- timestamps ------------------------------------------------------------------------------

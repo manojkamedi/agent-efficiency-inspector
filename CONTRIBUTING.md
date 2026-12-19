@@ -28,14 +28,14 @@ If you change a rule, a scenario or the report, regenerate and commit what chang
 ```bash
 python scripts/gen_rule_docs.py
 python -m benchmarks.generate_traces && python -m benchmarks.run_benchmarks
-python -m manoj_agent_efficiency_inspector schema --out schemas
+python -m agent_efficiency_inspector schema --out schemas
 ```
 
 Tests fail if the committed traces, ground truth, benchmark results, schemas or rule docs are stale.
 
 ## Adding a detection rule
 
-1. Subclass `Rule` in `src/manoj_agent_efficiency_inspector/detectors/`. Fill in every metadata field: description, detection logic, required telemetry, severity, `defaults` (every threshold), confidence model, false-positive notes, remediation summary.
+1. Subclass `Rule` in `src/agent_efficiency_inspector/detectors/`. Fill in every metadata field: description, detection logic, required telemetry, severity, `defaults` (every threshold), confidence model, false-positive notes, remediation summary.
 2. Implement `detect` and `remediate`. Use `ConfidenceBuilder` so the factors are visible. Emit an insufficient-evidence finding when a suspicious signal exists but telemetry is missing; do not guess.
 3. Mark avoidable spans conservatively and state the baseline.
 4. Register it in `detectors/registry.py`.

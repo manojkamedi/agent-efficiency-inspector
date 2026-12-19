@@ -27,7 +27,7 @@ The OpenTelemetry blog on GenAI observability shows span names `invoke_agent`, `
 
 ## What is reused and what is not
 
-Reused: every attribute above, mapped into canonical fields (`adapters/otel.py`). Not covered by the standard, so defined here as `manoj.*` extension attributes: delegation target and task identity, state fingerprints, retry layer and operation id, replay segments, corpus fingerprint, completion status. See [trace format](../trace-format.md).
+Reused: every attribute above, mapped into canonical fields (`adapters/otel.py`). Not covered by the standard, so defined here as `aei.*` extension attributes: delegation target and task identity, state fingerprints, retry layer and operation id, replay segments, corpus fingerprint, completion status. See [trace format](../trace-format.md).
 
 ## OTLP
 

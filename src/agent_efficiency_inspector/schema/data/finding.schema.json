@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/manojkamedi/agent-efficiency-inspector/schemas/finding.schema.json",
-  "title": "Manoj Agent Efficiency Inspector finding",
+  "title": "Agent Efficiency Inspector finding",
   "description": "One detected inefficiency, or an explicit insufficient-evidence result. Schema version 1.0.",
   "type": "object",
   "required": [

@@ -423,7 +423,7 @@ class MultiAgentPingPong(Rule):
                 validation_steps=[
                     "Replay the workflow and confirm each (agent, task) pair is delegated once unless requirements change.",
                     "Confirm that adding a genuinely new requirement still triggers a fresh delegation.",
-                    "Re-run manoj-inspector analyze and confirm AEI-006 no longer appears.",
+                    "Re-run agent-efficiency-inspector analyze and confirm AEI-006 no longer appears.",
                 ],
             )
         ]

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/manojkamedi/agent-efficiency-inspector/schemas/config.schema.json",
-  "title": "Manoj Agent Efficiency Inspector configuration",
-  "description": "Structural schema. Semantic checks (rule ids, threshold names, pricing values) run in addition, see 'manoj-inspector config validate'.",
+  "title": "Agent Efficiency Inspector configuration",
+  "description": "Structural schema. Semantic checks (rule ids, threshold names, pricing values) run in addition, see 'agent-efficiency-inspector config validate'.",
   "type": "object",
   "additionalProperties": false,
   "properties": {

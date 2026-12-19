@@ -1,4 +1,4 @@
-"""Manoj Agent Efficiency Inspector.
+"""Agent Efficiency Inspector.
 
 Deterministic, framework-agnostic analysis of wasted tokens, retries and loops in AI agent
 execution traces. No LLM is called to analyze a trace.

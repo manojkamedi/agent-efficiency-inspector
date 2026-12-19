@@ -5,7 +5,7 @@ For anything without an adapter, emit canonical events from your own code. Both 
 ## Python
 
 ```python
-from manoj_agent_efficiency_inspector.sdk import Tracer
+from agent_efficiency_inspector.sdk import Tracer
 
 tracer = Tracer("traces/run-001.jsonl", workflow_id="research")
 
@@ -29,10 +29,10 @@ Tested in `tests/integration/test_emitters.py`.
 
 ## JavaScript and TypeScript
 
-[`js/manoj_emitter.mjs`](js/manoj_emitter.mjs) is plain ESM with no dependencies (Node 18 or newer). It works from TypeScript; typings are not provided.
+[`js/agent_emitter.mjs`](js/agent_emitter.mjs) is plain ESM with no dependencies (Node 18 or newer). It works from TypeScript; typings are not provided.
 
 ```javascript
-import { Tracer } from "./manoj_emitter.mjs";
+import { Tracer } from "./agent_emitter.mjs";
 
 const tracer = new Tracer({ file: "traces/run.jsonl", workflowId: "research" });
 
@@ -61,4 +61,4 @@ Parents are tracked with `AsyncLocalStorage`, so they survive `await`. A thrown 
 | Missing termination | a completion signal or `task_completion_status="completed"` |
 | Cost | `model_provider`, `model_name` and provider usage |
 
-Run `manoj-inspector rules list` for each rule's required telemetry, and look at `rule_coverage` in any report to see what yours was missing.
+Run `agent-efficiency-inspector rules list` for each rule's required telemetry, and look at `rule_coverage` in any report to see what yours was missing.

@@ -13,9 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
+from agent_efficiency_inspector.detectors import RULES  # noqa: E402
+from agent_efficiency_inspector.schema import Finding  # noqa: E402
 from benchmarks.scenarios import all_scenarios  # noqa: E402
-from manoj_agent_efficiency_inspector.detectors import RULES  # noqa: E402
-from manoj_agent_efficiency_inspector.schema import Finding  # noqa: E402
 
 DOCS = ROOT / "docs" / "anti-patterns"
 TAXONOMY = {
@@ -116,7 +116,7 @@ def index(demos: dict[str, list[str]]) -> str:
     ]
     for rule_id, rule in RULES.items():
         lines.append(f"| [{rule_id}]({rule_id}.md) | {rule.name} | {TAXONOMY[rule_id]} | {rule.severity} |")
-    lines += ["", "Run `manoj-inspector rules list` for the same information, including current thresholds, in your terminal.", ""]
+    lines += ["", "Run `agent-efficiency-inspector rules list` for the same information, including current thresholds, in your terminal.", ""]
     return "\n".join(lines)
 
 

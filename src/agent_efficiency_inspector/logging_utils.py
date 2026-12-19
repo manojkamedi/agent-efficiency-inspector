@@ -1,7 +1,7 @@
 """Structured logging for the library and CLI.
 
 The library logs through the standard ``logging`` module under the
-``manoj_agent_efficiency_inspector`` namespace and adds nothing to the root logger, so applications
+``agent_efficiency_inspector`` namespace and adds nothing to the root logger, so applications
 that embed it keep control. The CLI calls :func:`configure_logging` (``--log-level``, ``--log-format``).
 Structured fields travel in ``extra={"fields": {...}}`` and are emitted as JSON keys by the JSON
 formatter. Log records never contain trace content: ids, counts and rule names only.
@@ -15,7 +15,7 @@ import sys
 from datetime import datetime, timezone
 from typing import Any, TextIO
 
-NAMESPACE = "manoj_agent_efficiency_inspector"
+NAMESPACE = "agent_efficiency_inspector"
 
 
 class JsonFormatter(logging.Formatter):

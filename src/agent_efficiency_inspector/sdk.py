@@ -1,6 +1,6 @@
 """Minimal tracer for custom Python agents. Emits canonical events, never raw content.
 
-    from manoj_agent_efficiency_inspector.sdk import Tracer
+    from agent_efficiency_inspector.sdk import Tracer
 
     tracer = Tracer("traces/run-001.jsonl", workflow_id="research")
     with tracer.agent("orchestrator", task="summarize the incident reports"):

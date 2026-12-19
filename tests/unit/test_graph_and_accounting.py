@@ -4,23 +4,23 @@ from decimal import Decimal
 
 import pytest
 
-from manoj_agent_efficiency_inspector.accounting import (
+from agent_efficiency_inspector.accounting import (
     CostCalculator,
     PricingCatalog,
     PricingError,
     build_ledger,
     summarize_avoidable,
 )
-from manoj_agent_efficiency_inspector.graph import (
+from agent_efficiency_inspector.graph import (
     ExecutionGraph,
     extract_delegations,
     reconstruct_retries,
 )
-from manoj_agent_efficiency_inspector.normalization import Normalizer
-from manoj_agent_efficiency_inspector.schema import AvoidableSpan
-from manoj_agent_efficiency_inspector.scoring import ProgressTracker
-from manoj_agent_efficiency_inspector.scoring import metrics as m
-from manoj_agent_efficiency_inspector.testing import TraceBuilder, seg
+from agent_efficiency_inspector.normalization import Normalizer
+from agent_efficiency_inspector.schema import AvoidableSpan
+from agent_efficiency_inspector.scoring import ProgressTracker
+from agent_efficiency_inspector.scoring import metrics as m
+from agent_efficiency_inspector.testing import TraceBuilder, seg
 from tests.helpers import analyze
 
 

@@ -5,9 +5,9 @@ import json
 import random
 from pathlib import Path
 
+from agent_efficiency_inspector.schema import EventValidator, SchemaValidator, load_schema
+from agent_efficiency_inspector.schema.validation import SCHEMA_FILES
 from benchmarks.scenarios import all_scenarios
-from manoj_agent_efficiency_inspector.schema import EventValidator, SchemaValidator, load_schema
-from manoj_agent_efficiency_inspector.schema.validation import SCHEMA_FILES
 
 
 def test_all_schemas_are_valid_json_schema():
@@ -18,7 +18,7 @@ def test_all_schemas_are_valid_json_schema():
 def test_top_level_schema_copies_match_the_package(project_root: Path):
     for name, filename in SCHEMA_FILES.items():
         shipped = json.loads((project_root / "schemas" / filename).read_text(encoding="utf-8"))
-        assert shipped == load_schema(name), f"schemas/{filename} is out of sync; run `manoj-inspector schema --out schemas`"
+        assert shipped == load_schema(name), f"schemas/{filename} is out of sync; run `agent-efficiency-inspector schema --out schemas`"
 
 
 def test_benchmark_events_validate():

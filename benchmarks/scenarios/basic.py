@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from manoj_agent_efficiency_inspector.testing import TraceBuilder, seg
+from agent_efficiency_inspector.testing import TraceBuilder, seg
 
 from ..common import Scenario, expect
 

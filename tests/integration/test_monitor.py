@@ -10,17 +10,17 @@ import urllib.request
 
 import pytest
 
-from benchmarks.scenarios import basic, research
-from manoj_agent_efficiency_inspector.config import Settings
-from manoj_agent_efficiency_inspector.monitoring import (
+from agent_efficiency_inspector.config import Settings
+from agent_efficiency_inspector.monitoring import (
     ListSink,
     LiveMonitor,
     OtlpReceiver,
     parse_endpoint,
     replay,
 )
-from manoj_agent_efficiency_inspector.monitoring.alerts import JsonlSink
-from manoj_agent_efficiency_inspector.testing import TraceBuilder
+from agent_efficiency_inspector.monitoring.alerts import JsonlSink
+from agent_efficiency_inspector.testing import TraceBuilder
+from benchmarks.scenarios import basic, research
 
 
 def research_events():
@@ -229,8 +229,8 @@ def test_endpoint_parsing():
 def test_the_live_engine_is_the_offline_engine():
     import inspect
 
-    from manoj_agent_efficiency_inspector.analysis import Analyzer
-    from manoj_agent_efficiency_inspector.monitoring import live
+    from agent_efficiency_inspector.analysis import Analyzer
+    from agent_efficiency_inspector.monitoring import live
 
     assert "Analyzer" in inspect.getsource(live) and isinstance(LiveMonitor().analyzer, Analyzer)
     assert basic  # imported for scenario parity checks elsewhere
