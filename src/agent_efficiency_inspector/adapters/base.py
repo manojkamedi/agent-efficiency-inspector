@@ -29,8 +29,8 @@ class Adapter(ABC):
         """Further files that belong to the same trace as ``path`` and are read with it."""
         return []
 
-    def is_companion(self, path: Path) -> bool:
-        """Whether a directory scan should leave ``path`` to the file it belongs to."""
+    def is_companion(self, path: Path, root: Path) -> bool:
+        """Whether a scan of ``root`` should leave ``path`` to the file it belongs to."""
         return False
 
 

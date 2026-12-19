@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from typing import Any
 
 from ..schema.findings import AvoidableSpan, Evidence, Finding, Remediation
-from ..schema.models import CanonicalEvent, EventType
+from ..schema.models import CanonicalEvent
 from ..scoring.confidence import ConfidenceBuilder
 from .base import COVERAGE_INSUFFICIENT, COVERAGE_NOT_APPLICABLE, Rule, RuleResult
 from .context import DetectionContext
@@ -35,7 +35,7 @@ class ToolCallCycling(Rule):
         "and count a call as a duplicate when its outcome (result fingerprint or error signature, together "
         "with the corpus fingerprint) was already seen. Calls farther apart than a configured freshness window "
         "start a new baseline. Flag the group when duplicates reach min_repeats - 1; repeated failures count only "
-        "from min_failed_repeats identical failures, because one more try after an error is ordinary. Calls that are retries of "
+        "from min_failed_repeats identical failures, because one more try after an error is ordinary, and calls with no recorded outcome only from three. Calls that are retries of "
         "one operation (shared operation_id) belong to AEI-001 and are excluded."
     )
     required_telemetry = (
@@ -143,6 +143,9 @@ class ToolCallCycling(Rule):
         if failures < cfg["min_failed_repeats"] - 1:
             # One more try after a failure is ordinary, even when it fails the same way.
             dups = [(d, p) for d, p in dups if not d.is_failure]
+        if sum(1 for d, _ in dups if _outcome(d)[0] == "unknown") < max(3, cfg["min_repeats"]) - 1:
+            # A single repeat is only an exact repeat when both outcomes were recorded.
+            dups = [(d, p) for d, p in dups if _outcome(d)[0] != "unknown"]
         if not dups or len(dups) < cfg["min_repeats"] - 1:
             if len(all_outcomes) == len(events):
                 result.legitimate.append(
@@ -159,13 +162,19 @@ class ToolCallCycling(Rule):
         duplicates = [d for d, _ in dups]
         unknown = [d for d in duplicates if _outcome(d)[0] == "unknown"]
         failed = [d for d in duplicates if d.is_failure]
+        all_failed = len(failed) == len(duplicates)
+        # Duplicates can alternate between outcomes already seen: timeout, bad argument, timeout, ...
+        distinct_errors = len({_outcome(d) for d in failed})
+        varied_errors = all_failed and distinct_errors > 1
+        # They can also mix failures and results, or alternate between results.
+        distinct_outcomes = len({_outcome(d) for d in duplicates})
         corpus_known = all(e.corpus_fingerprint for e in events)
         transitions = ctx.progress.count_between(events[0].end_or_start, events[-1].end_or_start)
         conf = ConfidenceBuilder(0.50)
-        conf.add_if(not unknown, "identical_outcome", 0.25, "every duplicate returned an identical outcome")
+        conf.add_if(not unknown, "identical_outcome", 0.25, "every duplicate repeated an outcome already seen" if distinct_outcomes > 1 else "every duplicate returned an identical outcome")
         conf.add_if(bool(unknown), "outcome_unknown", -0.10, "some duplicate outcomes carry no result fingerprint")
         conf.add_if(corpus_known, "corpus_unchanged", 0.10, "corpus fingerprint present and unchanged")
-        conf.add_if(len(failed) == len(duplicates), "repeated_failure", 0.10, "every duplicate failed with the same signature")
+        conf.add_if(all_failed, "repeated_failure", 0.10, "every duplicate failed with an error already seen" if varied_errors else "every duplicate failed with the same signature")
         conf.add_if(ctx.progress.has_telemetry and transitions == 0, "no_progress", 0.10, "no state transition between first and last call")
         conf.add_if(ctx.progress.has_telemetry and transitions > 0, "progress_observed", -0.10, "state changed between calls")
         conf.add("repeats", min(0.15, 0.05 * (len(duplicates) - (cfg["min_repeats"] - 1))), "duplicates beyond the minimum")
@@ -175,20 +184,29 @@ class ToolCallCycling(Rule):
             duplicate_ids = {d.span_id for d in duplicates}
             charged: set[str] = set()
             for dup, prev in dups:
-                issuer = self._issuing_llm_call(ctx, dup, prev)
+                issuer = ctx.last_llm_call_between(ctx.agent_of(dup), prev.end_or_start, dup.timestamp)
                 if issuer is None or issuer.span_id in charged:
                     continue
                 # A model call that also asked for something new would have happened anyway.
-                if self._tool_calls_issued_by(ctx, issuer) <= duplicate_ids:
+                if ctx.tool_calls_issued_by(issuer) <= duplicate_ids:
                     charged.add(issuer.span_id)
                     avoidable.append(AvoidableSpan(issuer.span_id, 1.0, "all", "LLM call that re-issued a duplicate tool call"))
         outcome_kind, outcome_fp = _outcome(duplicates[0])
+        if varied_errors:
+            outcome_text = f"{distinct_errors} different errors, each seen before"
+        elif distinct_outcomes > 1:
+            outcome_text = f"{distinct_outcomes} different outcomes, each seen before"
+        elif outcome_kind == "error":
+            outcome_text = f"same error: {duplicates[0].error_type or short(outcome_fp, 12)}"
+        elif outcome_kind == "result":
+            outcome_text = f"same result fingerprint {short(outcome_fp)}"
+        else:
+            outcome_text = "outcome fingerprint unavailable"
         evidence = [
             Evidence("repeats", f"'{tool_name}' called {len(events)} times with identical argument fingerprint {short(args_fp)}", [e.span_id for e in events]),
             Evidence(
                 "outcome",
-                f"{len(duplicates)} duplicate call(s) repeated an outcome already seen "
-                f"({'same error signature ' + short(outcome_fp, 12) if outcome_kind == 'error' else 'same result fingerprint ' + short(outcome_fp) if outcome_kind == 'result' else 'outcome fingerprint unavailable'})",
+                f"{len(duplicates)} duplicate call(s) repeated an outcome already seen ({outcome_text})",
                 [d.span_id for d in duplicates],
             ),
         ]
@@ -198,26 +216,44 @@ class ToolCallCycling(Rule):
             evidence.append(Evidence("progress", f"{transitions} meaningful state transition(s) between the first and last call"))
         sizes = [e.tool_result_tokens for e in events if e.tool_result_tokens]
         agent = ctx.agent_of(events[0])
+        if all_failed:
+            how = f"failed every time with one of {distinct_errors} errors already seen" if varied_errors else "failed the same way each time"
+            summary = f"'{tool_name}' retried {len(duplicates)} time(s) with identical arguments and {how}"
+            root_cause = (
+                f"{agent or 'The caller'} keeps re-issuing '{tool_name}' with the same arguments after it fails, and "
+                "nothing bounds the retries or tells the model the failure will not clear, so each attempt pays for "
+                f"another model call and gets {'an error it has already seen' if varied_errors else 'the same error'}."
+            )
+        else:
+            if distinct_outcomes > 1:
+                how = "only outcomes already seen"
+            elif outcome_kind == "unknown":
+                how = "no recorded outcome to compare"
+            else:
+                how = "an unchanged outcome"
+            summary = f"'{tool_name}' repeated {len(duplicates)} time(s) with identical arguments and {how}"
+            root_cause = (
+                f"{agent or 'The caller'} keeps invoking '{tool_name}' with the same arguments and nothing in the task state "
+                "tells it the answer it already has is final, so each call re-does work whose result it already holds."
+            )
         # One repeat is worth showing, but not worth failing a build that stops on high severity.
         severity_cfg = {"severity": "low", **cfg} if len(duplicates) == 1 else cfg
         return self.finding(
             ctx,
             severity_cfg,
-            summary=f"'{tool_name}' repeated {len(duplicates)} time(s) with identical arguments and an unchanged outcome",
+            summary=summary,
             confidence=conf,
             span_ids=[e.span_id for e in events],
             attempt_count=len(events),
             evidence=evidence,
-            root_cause=(
-                f"{agent or 'The caller'} keeps invoking '{tool_name}' with the same arguments and nothing in the task state "
-                "tells it the answer it already has is final, so each call re-does work whose result it already holds."
-            ),
+            root_cause=root_cause,
             responsible=f"{agent or 'unknown agent'}: calls to {tool_name}",
             avoidable=avoidable,
             metrics={
                 "tool": tool_name,
                 "occurrences": len(events),
                 "duplicate_calls": len(duplicates),
+                "repeated_outcome": "error" if all_failed else "mixed" if failed else "result",
                 "duplicate_tool_call_ratio": round(len(duplicates) / len(events), 3),
                 "result_tokens_per_call": sizes[0] if sizes else None,
                 "freshness_window_seconds": windows.get(tool_name or ""),
@@ -226,40 +262,38 @@ class ToolCallCycling(Rule):
             key=f"{tool_name}:{args_fp}",
         )
 
-    @staticmethod
-    def _issuing_llm_call(ctx: DetectionContext, duplicate: CanonicalEvent, previous: CanonicalEvent) -> CanonicalEvent | None:
-        agent = ctx.agent_of(duplicate)
-        candidates = [
-            c
-            for c in ctx.llm_calls
-            if ctx.agent_of(c) == agent and previous.end_or_start <= c.timestamp <= duplicate.timestamp
-        ]
-        return candidates[-1] if candidates else None
-
-    @staticmethod
-    def _tool_calls_issued_by(ctx: DetectionContext, issuer: CanonicalEvent) -> set[str]:
-        """Tool calls of the same agent run between this model call and its next one."""
-        scope = ctx.graph.run_scope(issuer)
-        following = next(
-            (
-                c.timestamp
-                for c in ctx.llm_calls
-                if c.timestamp > issuer.timestamp and ctx.graph.run_scope(c) == scope
-            ),
-            None,
-        )
-        return {
-            e.span_id
-            for e in ctx.events
-            if (e.is_tool_like or e.event_type is EventType.DELEGATION)
-            and e.timestamp >= issuer.timestamp
-            and (following is None or e.timestamp < following)
-            and ctx.graph.run_scope(e) == scope
-        }
-
     def remediate(self, finding: Finding) -> list[Remediation]:
         tool = finding.metrics.get("tool", "the tool")
         dups = finding.metrics.get("duplicate_calls", 0)
+        if finding.metrics.get("repeated_outcome") == "error":
+            return [
+                Remediation(
+                    title=f"Bound retries of '{tool}' and fail fast",
+                    description=(
+                        "Do not cache the failure: it may clear later. Retry inside the tool, with backoff and a small "
+                        "limit, so a retry costs no model call. When the limit is reached, return a result that says "
+                        "the lookup is unavailable and should not be tried again in this task, so the model moves on."
+                    ),
+                    example_code=(
+                        "import time\n\n"
+                        "def with_retries(fn, *, attempts=2, backoff_s=1.0):\n"
+                        "    def run(**args):\n"
+                        "        for attempt in range(attempts):\n"
+                        "            try:\n"
+                        "                return fn(**args)\n"
+                        "            except TimeoutError as error:\n"
+                        "                last = error\n"
+                        "                time.sleep(backoff_s * 2**attempt)\n"
+                        '        return {"error": str(last), "note": "Unavailable after retries. Do not call again in this task; tell the user."}\n'
+                        "    return run\n"
+                    ),
+                    expected_impact=f"Removes {dups} repeated failing call(s) and the model calls that re-issued them.",
+                    validation_steps=[
+                        "Replay the task with the dependency down and confirm the model calls the tool once.",
+                        "Confirm a transient failure still succeeds through the in-tool retry.",
+                    ],
+                )
+            ]
         return [
             Remediation(
                 title=f"Memoize '{tool}' results within a task",

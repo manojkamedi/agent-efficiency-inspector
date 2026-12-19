@@ -17,6 +17,7 @@ OTEL = "integrations/opentelemetry/example_genai_trace.otlp.json"
 OTEL_RETRIES = "integrations/opentelemetry/example_hidden_retries.otlp.json"
 OI = "integrations/openinference/example_trace.otlp.json"
 OPENAI = "integrations/openai_agents/example_trace.json"
+LIVE = "tests/fixtures/openai_agents_live"
 
 
 def one(path: Path, settings, **kw):
@@ -165,3 +166,126 @@ def test_forcing_an_unknown_adapter_is_a_clear_error(project_root, settings):
 def test_gzip_helper_roundtrip_matches_server_expectation(project_root):
     body = (project_root / OTEL).read_bytes()
     assert json.loads(gzip.decompress(gzip.compress(body))) == json.loads(body)
+
+
+# ---- OpenAI Agents SDK, live captures ------------------------------------------------------------
+# Exports written by openai-agents 0.28.0 on 2026-12-19, driving claude-haiku-5-5 through LiteLLM.
+# See tests/fixtures/openai_agents_live/README.md for what each run was.
+def _report(analysis, settings):
+    from agent_efficiency_inspector.reporting import build_report
+
+    return build_report(analysis, settings)
+
+
+def test_live_agents_sdk_export_is_read_in_full(project_root, settings):
+    a = one(project_root / LIVE / "simple.jsonl", settings)
+    assert a.adapter == "openai-agents"
+    assert (a.totals.llm_requests, a.totals.input_tokens, a.totals.output_tokens) == (4, 3570, 1171)
+    assert a.totals.reasoning_tokens == 577
+    overview = _report(a, settings)["execution_overview"]
+    assert set(overview["agent_names"]) == {"Order Support", "Triage"}
+    assert overview["models"] == ["claude-haiku-5-5"]
+    assert overview["tool_calls"] == 5
+    # One lookup failed, the model did not retry it, and it answered afterwards: nothing to flag.
+    assert a.actionable_findings == []
+    assert overview["errors"]["failed_spans"] == 1
+    assert overview["errors"]["groups"][0]["name"] == "get_shipping_status"
+    assert overview["errors"]["ended_on_error"] is None
+
+
+def test_live_single_retry_of_a_failed_lookup_is_not_flagged(project_root, settings):
+    a = one(project_root / LIVE / "harder_neutral.jsonl", settings)
+    assert a.actionable_findings == []
+    errors = _report(a, settings)["execution_overview"]["errors"]
+    assert errors["groups"][0] == {
+        "kind": "tool_call", "name": "get_shipping_status", "error_type": "Error running tool (non-fatal)", "count": 2,
+    }
+    assert errors["ended_on_error"] is None
+
+
+def test_live_retry_loop_is_flagged_as_a_failure_loop_and_the_crash_is_reported(project_root, settings):
+    a = one(project_root / LIVE / "harder_retry_prompt.jsonl", settings)
+    (finding,) = a.actionable_findings
+    assert finding.rule_id == "AEI-003" and finding.attempt_count == 3
+    assert finding.metrics["repeated_outcome"] == "error"
+    assert "failed the same way" in finding.summary
+    assert finding.remediation[0].title == "Bound retries of 'get_shipping_status' and fail fast"
+    # The two model calls that re-issued the lookup: 1,721 + 60 and 1,808 + 60 tokens.
+    assert a.avoidable.total_tokens == 3649
+    report = _report(a, settings)
+    suspected = report["token_consumption"]["suspected_inefficient_tokens"]
+    assert suspected["input_tokens"] + suspected["output_tokens"] >= a.avoidable.total_tokens
+    end = report["execution_overview"]["errors"]["ended_on_error"]
+    assert end is not None and end["error_type"] == "Tool not found" and end["name"] == "Returns Desk"
+    from agent_efficiency_inspector.reporting import render_text
+
+    assert "RUN ENDED ON AN ERROR: Tool not found (Returns Desk)" in " ".join(render_text(report).split())
+
+
+def test_agents_sdk_errors_of_one_category_get_distinct_signatures(settings):
+    from agent_efficiency_inspector.adapters import OpenAIAgentsAdapter
+    from agent_efficiency_inspector.analysis import analyze_raw_events
+
+    def span(i, detail):
+        return {
+            "object": "trace.span", "id": f"s{i}", "trace_id": "t", "parent_id": None,
+            "started_at": f"2026-12-19T18:00:0{i}+00:00", "ended_at": f"2026-12-19T18:00:0{i}.5+00:00",
+            "span_data": {"type": "function", "name": "lookup", "input": "{}", "output": "x"},
+            "error": {"message": "Error running tool (non-fatal)", "data": {"tool_name": "lookup", "error": detail}},
+        }
+
+    raw = list(OpenAIAgentsAdapter().to_raw_events([span(1, "timed out"), span(2, "timed out"), span(3, "bad argument")]))
+    events = analyze_raw_events(raw, settings)[0].graph.sorted_events()
+    assert [e.error_type for e in events] == ["Error running tool (non-fatal)"] * 3
+    assert events[0].error_signature == events[1].error_signature != events[2].error_signature
+
+
+
+def _failed_span(i, error, **kw):
+    return {
+        "object": "trace.span", "id": f"s{i}", "trace_id": "t", "parent_id": None,
+        "started_at": f"2026-12-19T18:00:0{i}+00:00", "ended_at": f"2026-12-19T18:00:0{i}.5+00:00",
+        "span_data": {"type": "function", "name": "lookup", "input": "{}", "output": "x"}, "error": error, **kw,
+    }
+
+
+def _analyze_spans(spans, settings):
+    from agent_efficiency_inspector.adapters import OpenAIAgentsAdapter
+    from agent_efficiency_inspector.analysis import analyze_raw_events
+
+    return analyze_raw_events(list(OpenAIAgentsAdapter().to_raw_events(spans)), settings)[0]
+
+
+@pytest.mark.parametrize("prefix", ["Auth failed for", "x" * 60, "x" * 200])
+def test_agents_sdk_error_message_cannot_leak_a_secret_into_a_report(settings, prefix):
+    from agent_efficiency_inspector.reporting import render_markdown, render_text
+
+    secret = "sk-proj-abcdefghijklmnopqrstuvwxyz123456"
+    a = _analyze_spans([_failed_span(i, {"message": f"{prefix} {secret}", "data": {"k": secret}}) for i in range(3)], settings)
+    report = _report(a, settings)
+    assert report["execution_overview"]["errors"]["failed_spans"] == 3
+    for text in (json.dumps(report), render_text(report), render_markdown(report)):
+        assert "sk-proj" not in text
+
+
+def test_retries_that_alternate_between_errors_are_not_called_the_same_failure(settings):
+    errors = ["timed out", "bad argument"] * 2
+    spans = [_failed_span(i, {"message": "Error running tool (non-fatal)", "data": {"error": e}}) for i, e in enumerate(errors)]
+    (finding,) = _analyze_spans(spans, settings).actionable_findings
+    assert finding.rule_id == "AEI-003" and finding.metrics["repeated_outcome"] == "error"
+    assert "one of 2 errors already seen" in finding.summary
+    assert "2 different errors" in finding.evidence[1].detail
+    assert "same" not in " ".join([finding.summary, finding.evidence[1].detail, finding.root_cause.split("after it fails")[1]])
+    assert finding.remediation[0].title == "Bound retries of 'lookup' and fail fast"
+
+
+def test_only_the_deepest_failure_of_each_branch_is_counted(settings):
+    error = {"message": "E", "data": None}
+    spans = [
+        _failed_span(0, error),
+        _failed_span(1, None, parent_id="s0"),
+        _failed_span(2, error, parent_id="s1"),
+        _failed_span(3, error, parent_id="s0"),
+        _failed_span(4, error),
+    ]
+    assert _report(_analyze_spans(spans, settings), settings)["execution_overview"]["errors"]["failed_spans"] == 3

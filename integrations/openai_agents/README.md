@@ -10,11 +10,16 @@ agent-efficiency-inspector analyze example_trace.json
 
 ## Status
 
-Implemented, and tested on exports captured from openai-agents 0.28.0 for both the Responses and the Chat Completions API. Handoffs are covered only by the hand-built trace above.
+Implemented. Tested on two kinds of export from openai-agents 0.28.0, and on the hand-built trace above:
+
+- **Live**, with a Claude model through LiteLLM ([`tests/fixtures/openai_agents_live`](../../tests/fixtures/openai_agents_live/)): `generation` spans, handoffs, and the `error` object of failed tools.
+- **With a scripted local model** ([`tests/fixtures/captured`](../../tests/fixtures/captured/)): `generation` spans from the Chat Completions API and `response` spans from the Responses API. The SDK and its tracing are real, the model's answers are not.
+
+No run against OpenAI's own API has been captured. If you have one, please contribute the export as a fixture.
 
 ## Getting spans out
 
-The SDK lets you add a trace processor next to the default one (`add_trace_processor`) or replace it (`set_trace_processors`). A processor that writes each finished span's export to JSONL produces files this adapter reads. The capture script runs the same processor:
+The SDK lets you add a trace processor next to the default one (`add_trace_processor`) or replace it (`set_trace_processors`). A processor that writes each finished span's export to JSONL produces files this adapter reads. Both kinds of capture were written this way:
 
 ```python
 import json

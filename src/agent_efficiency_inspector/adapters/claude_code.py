@@ -137,9 +137,14 @@ class ClaudeCodeAdapter(Adapter):
     def companion_files(self, path: Path) -> list[Path]:
         return sorted((path.with_suffix("") / "subagents").glob("agent-*.jsonl"))
 
-    def is_companion(self, path: Path) -> bool:
+    def is_companion(self, path: Path, root: Path) -> bool:
         session = path.parent.parent
-        return path.parent.name == "subagents" and session.with_name(session.name + ".jsonl").is_file()
+        # A scan that starts inside the session's folder never reaches the session file itself.
+        return (
+            path.parent.name == "subagents"
+            and root in session.parents
+            and session.with_name(session.name + ".jsonl").is_file()
+        )
 
     # ---- records ----------------------------------------------------------------------
     def to_raw_events(self, doc: Any) -> Iterator[dict[str, Any]]:
@@ -254,6 +259,7 @@ class ClaudeCodeAdapter(Adapter):
         }
         for number, failed in enumerate(run.api_errors, start=1):
             error = _mapping(failed.get("error"))
+            kind, status = error.get("type"), error.get("status")
             events.append({
                 **base,
                 "span_id": f"{call['span_id']}:attempt-{number}",
@@ -261,7 +267,7 @@ class ClaudeCodeAdapter(Adapter):
                 "end_timestamp": failed["timestamp"],
                 "execution_attempt": number,
                 "status": "error",
-                "error_type": str(error.get("type") or f"http_{error.get('status', 'error')}"),
+                "error_type": kind if kind and isinstance(kind, str) else f"http_{status if isinstance(status, int) else 'error'}",
             })
         events.append({
             **base,

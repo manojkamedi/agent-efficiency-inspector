@@ -140,7 +140,7 @@ class Analyzer:
 
         actionable = [f for f in findings if f.status != STATUS_INSUFFICIENT]
         avoidable = summarize_avoidable(fractions_for(actionable), ledger, self.calculator)
-        implicated_ids = [sid for f in actionable for sid in f.span_ids]
+        implicated_ids = [sid for f in actionable for sid in [*f.span_ids, *(a.span_id for a in f.avoidable)]]
         suspected = implicated_usage(implicated_ids, ledger) if actionable else {"input_tokens": 0, "output_tokens": 0, "spans": 0}
 
         metric_results = self._metrics(ctx, ledger, cost, avoidable, actionable)
@@ -172,7 +172,7 @@ class Analyzer:
         for finding in findings:
             if finding.status == STATUS_INSUFFICIENT:
                 continue
-            involved = implicated_usage(finding.span_ids, ledger)
+            involved = implicated_usage([*finding.span_ids, *(a.span_id for a in finding.avoidable)], ledger)
             avoidable = summarize_avoidable(finding.avoidable, ledger, self.calculator)
             finding.tokens = {
                 "observed_in_scope": {"input_tokens": involved["input_tokens"], "output_tokens": involved["output_tokens"]},

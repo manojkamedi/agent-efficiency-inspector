@@ -36,7 +36,7 @@ What is implemented and tested, what is partial, what is only planned. Nothing i
 | Canonical JSON / JSONL | Implemented | tests |
 | OTLP/JSON with OpenTelemetry GenAI conventions | Implemented | a fixture modeled on the published conventions, not a live exporter |
 | OpenInference attributes over OTLP/JSON | Implemented | exports captured from LangGraph 1.3.5 and openai-agents 0.28.0 with a scripted local model |
-| OpenAI Agents SDK trace export | Implemented | exports captured from openai-agents 0.28.0 with a scripted local model. Handoffs only on a hand-written fixture. Response spans carry no model name, so they cannot be priced unless the trace processor adds it |
+| OpenAI Agents SDK trace export | Implemented | openai-agents 0.28.0. Live, with a Claude model through LiteLLM: `generation` spans, handoffs and errors (`tests/fixtures/openai_agents_live`). With a scripted local model: `generation` and `response` spans (`tests/fixtures/captured`). No run against OpenAI's own API has been captured. Response spans carry no model name, so they cannot be priced unless the trace processor adds it |
 | Claude Code sessions | Implemented | 11 sanitized real sessions, versions 2.1.150 to 2.1.301. The format is not a documented interface. Requests that Claude Code leaves out of the transcript cannot be counted, see [real traces](real-traces.md) |
 | Python SDK emitter | Implemented | tests |
 | JavaScript emitter | Implemented | tests that run Node and check fingerprint parity with Python for ASCII input |
@@ -46,6 +46,8 @@ What is implemented and tested, what is partial, what is only planned. Nothing i
 | CrewAI | **Planned** | no adapter shipped |
 | AutoGen | **Planned** | no adapter shipped |
 | TypeScript typings for the emitter | Not provided | the emitter is plain JavaScript |
+
+For the OpenAI Agents SDK, reports show a span's `error.message` as the error type when it is at most 80 characters. The SDK writes generic categories there, but a custom span can hold any text. See [privacy.md](privacy.md#when-raw-content-is-involved).
 
 The GenAI semantic conventions are still marked *Development* upstream and attribute names have moved before. The adapter accepts several spellings (for example both `gen_ai.usage.cache_creation.input_tokens` and `gen_ai.usage.cache_write.input_tokens`), but a future change upstream may need an adapter update.
 
@@ -57,7 +59,7 @@ Limits: in-memory only; one process; evaluation re-runs the rules over a whole t
 
 ## Platforms and versions
 
-Developed on Windows. The full suite (about 370 tests), ruff and strict mypy pass in continuous integration (`.github/workflows/ci.yml`) on Ubuntu and Windows with Python 3.10, 3.11 and 3.12. The suite has also been run locally on Python 3.11, 3.13 and 3.14. The JavaScript emitter was tested with Node 20 in continuous integration and Node 24 locally. macOS has not been run.
+Developed on Windows. The full suite (about 400 tests), ruff and strict mypy pass in continuous integration (`.github/workflows/ci.yml`) on Ubuntu and Windows with Python 3.10, 3.11 and 3.12. The suite has also been run locally on Python 3.11, 3.13 and 3.14. The JavaScript emitter was tested with Node 20 in continuous integration and Node 24 locally. macOS has not been run.
 
 ## Research limits
 

@@ -64,6 +64,54 @@ def _finding_dict(finding: Finding, settings: Settings) -> dict[str, Any]:
     return data
 
 
+def _errors(analysis: TraceAnalysis) -> dict[str, Any]:
+    """Failed spans, grouped, and whether the run's last step was a failure.
+
+    A parent that only reports its child's failure is not counted. Only the error type is
+    shown: messages are fingerprinted on ingestion and not kept. The Agents SDK adapter uses
+    the SDK's short error category as the type.
+    """
+    graph = analysis.graph
+    events = graph.sorted_events()
+    failed = [e for e in events if e.is_failure]
+    # Walk up from each failure and stop at a span already marked, so each span is visited once.
+    above_failure: set[str] = set()
+    for event in failed:
+        parent = graph.parent(event.span_id)
+        while parent is not None and parent.span_id != event.span_id and parent.span_id not in above_failure:
+            above_failure.add(parent.span_id)
+            parent = graph.parent(parent.span_id)
+    own = [e for e in failed if e.span_id not in above_failure]
+
+    def label(event: Any) -> str:
+        return event.tool_name or event.agent_name or analysis.ctx.agent_of(event) or event.event_type.value
+
+    groups = Counter((e.event_type.value, label(e), e.error_type or "unknown") for e in own)
+    ended_on_error = None
+    if own and analysis.final:
+        last = max(own, key=lambda e: (e.end_or_start, e.seq))
+        later_work = any(
+            e.span_id != last.span_id and e.timestamp >= last.end_or_start
+            for e in events
+            if e.is_llm or e.is_tool_like
+        )
+        if not later_work:
+            ended_on_error = {
+                "span_id": last.span_id,
+                "kind": last.event_type.value,
+                "name": label(last),
+                "error_type": last.error_type or "unknown",
+            }
+    return {
+        "failed_spans": len(own),
+        "groups": [
+            {"kind": kind, "name": name, "error_type": error_type, "count": count}
+            for (kind, name, error_type), count in sorted(groups.items(), key=lambda item: (-item[1], item[0]))
+        ],
+        "ended_on_error": ended_on_error,
+    }
+
+
 def _overview(analysis: TraceAnalysis) -> dict[str, Any]:
     graph = analysis.graph
     events = graph.sorted_events()
@@ -86,6 +134,7 @@ def _overview(analysis: TraceAnalysis) -> dict[str, Any]:
         "tool_calls": sum(1 for e in events if e.is_tool_like),
         "spans": len(events),
         "trace_complete": analysis.completeness.complete,
+        "errors": _errors(analysis),
         "completeness": analysis.completeness.to_dict(),
         "mode": "final" if analysis.final else "live-provisional",
     }

@@ -184,6 +184,29 @@ def test_a_subagent_joins_the_session_that_started_it(tmp_path):
         assert delegation.child_run_span_id == "run-abc"
 
 
+def test_a_scan_that_starts_inside_the_session_folder_reads_the_subagents(tmp_path, monkeypatch):
+    Session().write(tmp_path / "s-1.jsonl")
+    sub = Session("abc")
+    sub.says("look")
+    sub.call(*READ)
+    sub.write(tmp_path / "s-1" / "subagents" / "agent-abc.jsonl")
+    for folder in (tmp_path / "s-1", tmp_path / "s-1" / "subagents"):
+        monkeypatch.chdir(folder)
+        for path in (folder, "."):
+            (analysis,) = analyze_path(path).analyses
+            assert analysis.trace_id == "s-1/abc"
+
+
+def test_one_unreadable_file_does_not_stop_a_folder_scan(tmp_path):
+    (tmp_path / "bad.json").write_bytes(b"\xff\xfe{")
+    (tmp_path / "deep.jsonl").write_text("[" * 200_000, encoding="utf-8")
+    s = Session()
+    s.says("go")
+    s.call(*READ)
+    s.write(tmp_path / "s-1.jsonl")
+    assert [a.trace_id for a in analyze_path(tmp_path).analyses] == ["s-1"]
+
+
 def test_unicode_line_separators_inside_a_record_do_not_split_it(tmp_path):
     s = Session()
     s.says("one\u2028two\x85three")

@@ -20,6 +20,21 @@ def _wrap(text: str, indent: str, width: int = 100) -> list[str]:
     return textwrap.wrap(text, width=width, initial_indent=indent, subsequent_indent=indent) or [indent.rstrip()]
 
 
+def _error_lines(errors: dict[str, Any] | None) -> list[str]:
+    if not errors or not errors["failed_spans"]:
+        return []
+    groups = "; ".join(f"{g['name']} x{g['count']} ({g['error_type']})" for g in errors["groups"][:5])
+    out = _wrap(f"Failed spans: {errors['failed_spans']}  |  {groups}", "")
+    end = errors["ended_on_error"]
+    if end:
+        out += _wrap(
+            f"RUN ENDED ON AN ERROR: {end['error_type']} ({end['name']}). No model or tool call followed it, "
+            "so the run may have produced no result.",
+            "",
+        )
+    return out
+
+
 def render_text(report: dict[str, Any], *, verbose: bool = False) -> str:
     out: list[str] = []
     ov = report["execution_overview"]
@@ -34,6 +49,7 @@ def render_text(report: dict[str, Any], *, verbose: bool = False) -> str:
         f"Duration {fmt_duration(ov['duration_ms'])}  |  LLM requests {ov['llm_requests']}  |  tool calls {ov['tool_calls']}  "
         f"|  spans {ov['spans']}  |  trace complete: {'yes' if ov['trace_complete'] else 'NO'}"
     )
+    out += _error_lines(ov.get("errors"))
 
     findings = report["findings"]
     actionable = [f for f in findings if f["status"] != "insufficient_evidence"]

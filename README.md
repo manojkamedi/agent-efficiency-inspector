@@ -119,15 +119,15 @@ Add `--pricing rates.yaml` to get money figures. Without a pricing file you get 
 | Claude Code sessions (`~/.claude/projects`) | Implemented, run on 11 real sessions |
 | Canonical JSON / JSONL ([format](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/trace-format.md)) | Implemented and tested |
 | OpenTelemetry OTLP/JSON, GenAI semantic conventions | Implemented, tested on fixtures modeled on the conventions |
-| OpenInference attributes (over OTLP/JSON) | Implemented, tested on exports captured from LangGraph and the OpenAI Agents SDK |
-| OpenAI Agents SDK trace export | Implemented, tested on captured exports (handoffs on a hand-written one) |
+| OpenInference attributes (over OTLP/JSON) | Implemented, tested on exports captured from LangGraph and the OpenAI Agents SDK with a scripted model |
+| OpenAI Agents SDK trace export | Implemented, tested on live captures with a Claude model (`generation` spans, handoffs, errors) and on captures with a scripted model (`response` spans) |
 | Custom Python agents ([`sdk.py`](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/src/agent_efficiency_inspector/sdk.py)) | Implemented and tested |
 | Custom JavaScript / TypeScript agents ([emitter](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/integrations/custom/js/agent_emitter.mjs)) | Implemented and tested with Node 24 (plain JavaScript; usable from TypeScript) |
 | OTLP over protobuf | Not supported. Use `OTEL_EXPORTER_OTLP_PROTOCOL=http/json` |
 | LangGraph | Through OpenInference, see above. There is no adapter of its own |
 | CrewAI, AutoGen | **Planned.** No adapter is shipped, so no support is claimed |
 
-The captured exports come from the real frameworks with a scripted local model. The plain OpenTelemetry GenAI adapter has only been tested on hand-modeled traces. See [docs/limitations.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/limitations.md).
+The captured exports come from the real frameworks. The live ones used a Claude model; the scripted ones used a local stand-in, and no run against OpenAI's own API has been captured. The plain OpenTelemetry GenAI adapter has only been tested on hand-modeled traces. See [docs/limitations.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/limitations.md).
 
 ## Reading a report
 
@@ -197,7 +197,7 @@ This project covers more kinds of waste (retries hidden in an SDK, delegation lo
 
 ```bash
 pip install -e ".[dev]"                # or: pip install -r requirements/dev.lock.txt for the exact tested versions
-python -m pytest                       # about 370 tests
+python -m pytest                       # about 400 tests
 python scripts/gen_rule_docs.py        # regenerate docs/anti-patterns from rule metadata
 python -m benchmarks.run_benchmarks --check
 ```

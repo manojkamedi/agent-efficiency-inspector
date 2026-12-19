@@ -32,12 +32,15 @@ class IngestResult:
 
 def read_documents(path: Path, quality: DataQuality) -> Any:
     """Parse a file into one JSON document, or a list of documents for JSONL."""
-    text = path.read_text(encoding="utf-8-sig")
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        raise IngestError(f"{path}: not valid UTF-8") from None
     suffix = path.suffix.lower()
     if suffix not in (".jsonl", ".ndjson"):
         try:
             return json.loads(text)
-        except ValueError:
+        except (ValueError, RecursionError):
             pass  # may be JSONL saved with a .json extension
     docs: list[Any] = []
     # Not splitlines(): it also breaks at U+2028 and others, which JSON strings may contain.
@@ -47,7 +50,7 @@ def read_documents(path: Path, quality: DataQuality) -> Any:
             continue
         try:
             docs.append(json.loads(line))
-        except ValueError:
+        except (ValueError, RecursionError):
             quality.invalid_events += 1
             quality.note(f"invalid JSON on line {number} skipped")
     if not docs:
@@ -67,10 +70,13 @@ def ingest_file(path: str | Path, pipeline: EventPipeline, adapter_name: str | N
             f"{file_path}: unrecognized trace format. Supported: canonical JSON/JSONL, "
             "OTLP/JSON, OpenAI Agents SDK export, Claude Code session. See docs/architecture.md."
         )
-    for companion in adapter.companion_files(file_path):
+    companions = adapter.companion_files(file_path)
+    if companions:
+        doc = list(as_docs(doc))
+    for companion in companions:
         try:
-            doc = [*as_docs(doc), *as_docs(read_documents(companion, quality))]
-        except (IngestError, OSError, UnicodeDecodeError) as exc:
+            doc.extend(as_docs(read_documents(companion, quality)))
+        except (IngestError, OSError) as exc:
             quality.note(f"{companion.name} skipped: {type(exc).__name__}")
     bundles = pipeline.build_bundles(
         adapter.to_raw_events(doc), source=str(file_path), adapter=adapter.name, file_quality=quality
@@ -86,7 +92,7 @@ def iter_trace_files(path: Path) -> Iterator[Path]:
         return
     for candidate in sorted(path.rglob("*")):
         if candidate.is_file() and candidate.suffix.lower() in TRACE_SUFFIXES:
-            if any(adapter.is_companion(candidate) for adapter in ADAPTERS):
+            if any(adapter.is_companion(candidate, path) for adapter in ADAPTERS):
                 continue
             yield candidate
 
