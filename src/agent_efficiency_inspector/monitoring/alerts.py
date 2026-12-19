@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, TextIO
 
+from ..reporting.formatting import neutralize_ci_commands
+
 AlertSink = Callable[["Alert"], None]
 
 
@@ -55,7 +57,7 @@ class StdoutSink:
 
     def __call__(self, alert: Alert) -> None:
         with self._lock:
-            print(alert.format_line(), file=self._stream, flush=True)
+            print(neutralize_ci_commands(alert.format_line()), file=self._stream, flush=True)
 
 
 class JsonlSink:

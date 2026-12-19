@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -50,13 +51,34 @@ def status_label(status: str) -> str:
     return {"confirmed": "confirmed", "provisional": "PROVISIONAL", "insufficient_evidence": "insufficient evidence"}[status]
 
 
-_CI_COMMAND = re.compile(r"(?m)^([ \t]*):(?=:)|##(?=\[)")
+# [^\S\n] is any whitespace except a newline. The runner trims Unicode spaces too, such as U+00A0,
+# so matching only spaces and tabs would let a command through.
+_CI_COMMAND = re.compile(r"(?m)^([^\S\n]*):(?=:)|##(?=\[)")
 
 
-def join_lines(lines: list[str]) -> str:
-    """Join report lines so that a name from a trace cannot act as a GitHub Actions command.
+def neutralize_ci_commands(text: str) -> str:
+    """Stop a name from a trace acting as a GitHub Actions command when ``text`` is printed.
 
     The runner reads ``::command::`` at the start of any line, even indented, and ``##[command]``
     anywhere. A space breaks both without hiding the text.
     """
-    return _CI_COMMAND.sub(lambda m: "## " if m[1] is None else f"{m[1]}: ", "\n".join(lines))
+    return _CI_COMMAND.sub(lambda m: "## " if m[1] is None else f"{m[1]}: ", text)
+
+
+def join_lines(lines: list[str]) -> str:
+    """Join report lines. Neutralizing comes last because wrapping can move a name to a line start."""
+    return neutralize_ci_commands("\n".join(lines))
+
+
+def escape_json_commands(text: str) -> str:
+    """Break ``##[command]`` in serialized JSON without changing the data.
+
+    The sequence can only occur inside a string, where ``\\u005b`` parses back to ``[``.
+    ``::command::`` needs no handling: a line of JSON never starts with a colon.
+    """
+    return text.replace("##[", "##\\u005b")
+
+
+def json_text(data: Any) -> str:
+    """Indented JSON that is safe to print in a CI log."""
+    return escape_json_commands(json.dumps(data, indent=2))
