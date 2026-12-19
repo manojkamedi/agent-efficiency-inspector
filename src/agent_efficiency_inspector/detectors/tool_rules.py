@@ -153,13 +153,17 @@ class ToolCallCycling(Rule):
         duplicates = [d for d, _ in dups]
         unknown = [d for d in duplicates if _outcome(d)[0] == "unknown"]
         failed = [d for d in duplicates if d.is_failure]
+        all_failed = len(failed) == len(duplicates)
+        # Duplicates can alternate between outcomes already seen: timeout, bad argument, timeout, ...
+        distinct_errors = len({_outcome(d) for d in failed})
+        varied_errors = all_failed and distinct_errors > 1
         corpus_known = all(e.corpus_fingerprint for e in events)
         transitions = ctx.progress.count_between(events[0].end_or_start, events[-1].end_or_start)
         conf = ConfidenceBuilder(0.50)
-        conf.add_if(not unknown, "identical_outcome", 0.25, "every duplicate returned an identical outcome")
+        conf.add_if(not unknown, "identical_outcome", 0.25, "every duplicate repeated an outcome already seen" if varied_errors else "every duplicate returned an identical outcome")
         conf.add_if(bool(unknown), "outcome_unknown", -0.10, "some duplicate outcomes carry no result fingerprint")
         conf.add_if(corpus_known, "corpus_unchanged", 0.10, "corpus fingerprint present and unchanged")
-        conf.add_if(len(failed) == len(duplicates), "repeated_failure", 0.10, "every duplicate failed with the same signature")
+        conf.add_if(all_failed, "repeated_failure", 0.10, "every duplicate failed with an error already seen" if varied_errors else "every duplicate failed with the same signature")
         conf.add_if(ctx.progress.has_telemetry and transitions == 0, "no_progress", 0.10, "no state transition between first and last call")
         conf.add_if(ctx.progress.has_telemetry and transitions > 0, "progress_observed", -0.10, "state changed between calls")
         conf.add("repeats", min(0.15, 0.05 * (len(duplicates) - (cfg["min_repeats"] - 1))), "duplicates beyond the minimum")
@@ -171,12 +175,19 @@ class ToolCallCycling(Rule):
                 if issuer is not None:
                     avoidable.append(AvoidableSpan(issuer.span_id, 1.0, "all", "LLM call that re-issued a duplicate tool call"))
         outcome_kind, outcome_fp = _outcome(duplicates[0])
+        if varied_errors:
+            outcome_text = f"{distinct_errors} different errors, each seen before"
+        elif outcome_kind == "error":
+            outcome_text = f"same error: {duplicates[0].error_type or short(outcome_fp, 12)}"
+        elif outcome_kind == "result":
+            outcome_text = f"same result fingerprint {short(outcome_fp)}"
+        else:
+            outcome_text = "outcome fingerprint unavailable"
         evidence = [
             Evidence("repeats", f"'{tool_name}' called {len(events)} times with identical argument fingerprint {short(args_fp)}", [e.span_id for e in events]),
             Evidence(
                 "outcome",
-                f"{len(duplicates)} duplicate call(s) repeated an outcome already seen "
-                f"({'same error: ' + (duplicates[0].error_type or short(outcome_fp, 12)) if outcome_kind == 'error' else 'same result fingerprint ' + short(outcome_fp) if outcome_kind == 'result' else 'outcome fingerprint unavailable'})",
+                f"{len(duplicates)} duplicate call(s) repeated an outcome already seen ({outcome_text})",
                 [d.span_id for d in duplicates],
             ),
         ]
@@ -186,13 +197,13 @@ class ToolCallCycling(Rule):
             evidence.append(Evidence("progress", f"{transitions} meaningful state transition(s) between the first and last call"))
         sizes = [e.tool_result_tokens for e in events if e.tool_result_tokens]
         agent = ctx.agent_of(events[0])
-        all_failed = len(failed) == len(duplicates)
         if all_failed:
-            summary = f"'{tool_name}' retried {len(duplicates)} time(s) with identical arguments and failed the same way each time"
+            how = f"failed every time with one of {distinct_errors} errors already seen" if varied_errors else "failed the same way each time"
+            summary = f"'{tool_name}' retried {len(duplicates)} time(s) with identical arguments and {how}"
             root_cause = (
                 f"{agent or 'The caller'} keeps re-issuing '{tool_name}' with the same arguments after it fails, and "
                 "nothing bounds the retries or tells the model the failure will not clear, so each attempt pays for "
-                "another model call and gets the same error."
+                f"another model call and gets {'an error it has already seen' if varied_errors else 'the same error'}."
             )
         else:
             summary = f"'{tool_name}' repeated {len(duplicates)} time(s) with identical arguments and an unchanged outcome"

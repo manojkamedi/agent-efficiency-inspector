@@ -30,6 +30,8 @@ from typing import Any
 from .base import Adapter, as_docs
 
 _DEFAULT_ERROR_TYPE = "AgentsSDKError"
+# The categories the SDK writes are short. Anything longer is free text, and reports show error types.
+_MAX_CATEGORY_LENGTH = 80
 
 
 def _items(doc: Any) -> Iterator[Mapping[str, Any]]:
@@ -55,19 +57,21 @@ def _error(error: Any) -> tuple[str, str]:
     for example ``"Error running tool (non-fatal)"`` with the underlying exception text in
     ``data["error"]``, or ``"Tool not found"`` with ``data["tool_name"]``. The category becomes
     the error type. The data is signed with it, so two different failures of one category
-    (a timeout and a bad argument, say) get different signatures.
+    (a timeout and a bad argument, say) get different signatures. A message too long to be a
+    category is only signed, never used as the type.
     """
     if not isinstance(error, Mapping):
         return _DEFAULT_ERROR_TYPE, str(error)
     category = error.get("message")
-    category = " ".join(category.split())[:80] if isinstance(category, str) else ""
+    category = " ".join(category.split()) if isinstance(category, str) else ""
     data = error.get("data")
     # Plain "key=value" text, not JSON: error normalization blanks out quoted strings.
     if isinstance(data, Mapping):
-        detail = "; ".join(f"{key}={str(data[key]).replace(chr(34), '').replace(chr(39), '')}" for key in sorted(data))
+        detail = "; ".join(f"{key}={str(data[key]).replace(chr(34), '').replace(chr(39), '')}" for key in sorted(data, key=str))
     else:
         detail = str(data).replace('"', "").replace("'", "") if data else ""
-    return category or _DEFAULT_ERROR_TYPE, " ".join(part for part in (category, detail) if part)
+    error_type = category if 0 < len(category) <= _MAX_CATEGORY_LENGTH else _DEFAULT_ERROR_TYPE
+    return error_type, " ".join(part for part in (category, detail) if part)
 
 
 class OpenAIAgentsAdapter(Adapter):

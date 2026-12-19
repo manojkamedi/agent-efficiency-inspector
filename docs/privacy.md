@@ -14,11 +14,13 @@ Span ids, agent and tool names, model names, timestamps, token counts, status, e
 
 The Python SDK and the JavaScript emitter fingerprint values at the source and never write the original. The normalizer also accepts raw input-only fields (`tool_arguments`, `tool_result`, `prompt_text`, `prompt_messages`, `output_text`, `task_text`, `documents`, `error_message`) for exporters that cannot hash. It hashes them and discards them. Error messages are reduced to a signature after volatile detail and secrets are removed. A test confirms that a secret placed in every raw field appears in no report format.
 
+Error **types** are kept and shown in reports. For OpenAI Agents SDK exports the type is the SDK's `error.message` when it is at most 80 characters, such as `Tool not found`; a longer message is only signed. Secrets are redacted from it, but other text is not, so do not put personal data in the error message of a custom span. `error.data` is never shown.
+
 If you export OpenTelemetry content attributes (`gen_ai.input.messages`, `gen_ai.tool.call.arguments`, `input.value`), the OTLP adapter fingerprints them on ingestion. The OTLP **file you saved** still contains that content, so treat such files as sensitive or disable content capture in your instrumentation. Content capture is opt-in in the GenAI conventions.
 
 ## Secret redaction
 
-`normalization/redaction.py` removes API keys, bearer tokens, JWTs, cloud keys, private keys and `password=`-style assignments from any string that might be retained (error messages before hashing, attribute values). Add patterns under `normalization.redact_patterns`. Redaction is a second line of defense, not a license to put secrets in traces.
+`normalization/redaction.py` removes API keys, bearer tokens, JWTs, cloud keys, private keys and `password=`-style assignments from any string that might be retained (error messages before hashing, error types, attribute values). Add patterns under `normalization.redact_patterns`. Redaction is a second line of defense, not a license to put secrets in traces.
 
 ## Fingerprints are not encryption
 
