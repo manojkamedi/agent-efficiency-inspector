@@ -12,7 +12,7 @@ agent-efficiency-inspector analyze PATH [PATH ...] [options]
   --verbose                    text format: include confidence factors and baselines
   --pricing FILE               pricing catalog (YAML or JSON)
   --config FILE                configuration (default: ./agent-efficiency-inspector.yaml)
-  --adapter NAME               force canonical, otlp-json or openai-agents
+  --adapter NAME               force canonical, otlp-json, openai-agents or claude-code
   --no-validate                skip per-event schema validation (faster on huge traces)
   --generated-at ISO8601       fixed timestamp for reproducible reports
 ```

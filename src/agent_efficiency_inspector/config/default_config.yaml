@@ -23,7 +23,8 @@ analysis:
 # Per-rule overrides. Run `agent-efficiency-inspector rules list` for every threshold and its default.
 rules:
   AEI-003:
-    min_repeats: 3
+    min_repeats: 2                  # 3 reports fewer, only persistent loops
+    min_failed_repeats: 3           # one more try after a failure is ordinary
     freshness_windows: {}           # e.g. {get_price: 60} treats calls >60 s apart as legitimate refreshes
   # AEI-010:
   #   enabled: false

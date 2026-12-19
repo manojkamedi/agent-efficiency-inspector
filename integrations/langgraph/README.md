@@ -1,19 +1,21 @@
-# LangGraph (planned, not supported yet)
+# LangGraph
 
-There is **no LangGraph adapter in this release**, and nothing here has been tested against LangGraph. This page records the plan so the work is easy to pick up.
+There is no adapter of its own, but LangGraph works through [OpenInference](../openinference/). This was tested with an export captured from LangGraph 1.3.5: a tool loop is found, and the tokens are right.
 
-## What is known
+```python
+from openinference.instrumentation.langchain import LangChainInstrumentor
 
-The OpenTelemetry GenAI conventions say `invoke_workflow` fits an application-defined graph such as a LangGraph `StateGraph`, so an OpenTelemetry-instrumented LangGraph app that follows them may already produce spans the OTLP adapter understands. That has not been checked. The LangGraph documentation page could not be read when this was researched, so its callbacks, stream modes, `recursion_limit` and node `RetryPolicy` are unverified here. See [docs/research/agent-frameworks.md](../../docs/research/agent-frameworks.md).
+LangChainInstrumentor().instrument(tracer_provider=provider)  # your OpenTelemetry provider
+```
 
-## Plan
+Export the spans as OTLP/JSON. `scripts/capture_framework_traces.py` does it from start to end.
 
-1. Capture a real trace from a small LangGraph app with a loop, a tool node and a retry policy, once through an OpenTelemetry instrumentation and once through callbacks.
-2. If the OpenTelemetry route works with the OTLP adapter, document the required settings and add the capture as a fixture. If node boundaries, retries or state are missing, add the `aei.*` attributes in a thin callback handler.
-3. Otherwise write a callback handler that uses the Python SDK (`agent_efficiency_inspector.sdk.Tracer`) to emit canonical events, with graph nodes as spans, node retries as attempts with a shared `operation_id`, and a state fingerprint after each step.
-4. Only then add LangGraph to the support table.
+## Known gaps
 
-## Until then
+- Every graph node arrives as an agent run of its own, so context growth and replay are measured per node and not over the whole graph.
+- Node retries (`RetryPolicy`) and the graph state have not been tested.
+
+## Without OpenInference
 
 The Python SDK works inside any callback or listener. A node wrapper is enough to get useful rules:
 

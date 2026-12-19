@@ -30,7 +30,7 @@ Each has a trace in `benchmarks/synthetic_traces/` and ground truth in `benchmar
 | 8 | context_inflation | AEI-004 (cross-call replay) |
 | 9 | retry_multiplication | AEI-007 (3 x 3 x 3 = 27 attempts) |
 | 10 | structured_output_retry | AEI-008 |
-| 11 | missing_termination | AEI-010 |
+| 11 | missing_termination | AEI-010, AEI-003 (its one repeated search) |
 | 12 | long_running_progress | nothing (growing context, but real progress each step) |
 | 13 | **multi_agent_research_loop** | AEI-006 x2, AEI-003, AEI-004, AEI-011 (the primary scenario) |
 | 14 | multi_agent_research_optimized | nothing (the fixed workflow, completes) |

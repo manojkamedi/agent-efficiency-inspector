@@ -34,7 +34,8 @@ class ToolCallCycling(Rule):
         "Group tool and retrieval calls by (tool name, argument fingerprint). Walk each group in time order "
         "and count a call as a duplicate when its outcome (result fingerprint or error signature, together "
         "with the corpus fingerprint) was already seen. Calls farther apart than a configured freshness window "
-        "start a new baseline. Flag the group when duplicates reach min_repeats - 1. Calls that are retries of "
+        "start a new baseline. Flag the group when duplicates reach min_repeats - 1; repeated failures count only "
+        "from min_failed_repeats identical failures, because one more try after an error is ordinary, and calls with no recorded outcome only from three. Calls that are retries of "
         "one operation (shared operation_id) belong to AEI-001 and are excluded."
     )
     required_telemetry = (
@@ -43,7 +44,8 @@ class ToolCallCycling(Rule):
         "corpus_fingerprint (optional: proves the searched content did not change)",
     )
     defaults: dict[str, Any] = {
-        "min_repeats": 3,
+        "min_repeats": 2,
+        "min_failed_repeats": 3,
         "ignore_tools": [],
         "freshness_windows": {},
         "attribute_llm_calls": True,
@@ -85,7 +87,7 @@ class ToolCallCycling(Rule):
             else:
                 without_fp[event.tool_name] += 1
         for tool_name, count in without_fp.items():
-            if count >= cfg["min_repeats"] and not any(k[0] == tool_name for k in grouped):
+            if count >= max(3, cfg["min_repeats"]) and not any(k[0] == tool_name for k in grouped):
                 members = [e for e in tools if e.tool_name == tool_name]
                 result.findings.append(
                     self.insufficient(
@@ -137,7 +139,14 @@ class ToolCallCycling(Rule):
                 seen.add(key)
                 kept.append(event)
             previous = event
-        if len(dups) < cfg["min_repeats"] - 1:
+        failures = sum(1 for d, _ in dups if d.is_failure)
+        if failures < cfg["min_failed_repeats"] - 1:
+            # One more try after a failure is ordinary, even when it fails the same way.
+            dups = [(d, p) for d, p in dups if not d.is_failure]
+        if sum(1 for d, _ in dups if _outcome(d)[0] == "unknown") < max(3, cfg["min_repeats"]) - 1:
+            # A single repeat is only an exact repeat when both outcomes were recorded.
+            dups = [(d, p) for d, p in dups if _outcome(d)[0] != "unknown"]
+        if not dups or len(dups) < cfg["min_repeats"] - 1:
             if len(all_outcomes) == len(events):
                 result.legitimate.append(
                     {
@@ -157,10 +166,12 @@ class ToolCallCycling(Rule):
         # Duplicates can alternate between outcomes already seen: timeout, bad argument, timeout, ...
         distinct_errors = len({_outcome(d) for d in failed})
         varied_errors = all_failed and distinct_errors > 1
+        # They can also mix failures and results, or alternate between results.
+        distinct_outcomes = len({_outcome(d) for d in duplicates})
         corpus_known = all(e.corpus_fingerprint for e in events)
         transitions = ctx.progress.count_between(events[0].end_or_start, events[-1].end_or_start)
         conf = ConfidenceBuilder(0.50)
-        conf.add_if(not unknown, "identical_outcome", 0.25, "every duplicate repeated an outcome already seen" if varied_errors else "every duplicate returned an identical outcome")
+        conf.add_if(not unknown, "identical_outcome", 0.25, "every duplicate repeated an outcome already seen" if distinct_outcomes > 1 else "every duplicate returned an identical outcome")
         conf.add_if(bool(unknown), "outcome_unknown", -0.10, "some duplicate outcomes carry no result fingerprint")
         conf.add_if(corpus_known, "corpus_unchanged", 0.10, "corpus fingerprint present and unchanged")
         conf.add_if(all_failed, "repeated_failure", 0.10, "every duplicate failed with an error already seen" if varied_errors else "every duplicate failed with the same signature")
@@ -170,13 +181,21 @@ class ToolCallCycling(Rule):
 
         avoidable = [AvoidableSpan(d.span_id, 1.0, "all", "duplicate tool call with an already-seen outcome") for d in duplicates]
         if cfg["attribute_llm_calls"]:
+            duplicate_ids = {d.span_id for d in duplicates}
+            charged: set[str] = set()
             for dup, prev in dups:
-                issuer = self._issuing_llm_call(ctx, dup, prev)
-                if issuer is not None:
+                issuer = ctx.last_llm_call_between(ctx.agent_of(dup), prev.end_or_start, dup.timestamp)
+                if issuer is None or issuer.span_id in charged:
+                    continue
+                # A model call that also asked for something new would have happened anyway.
+                if ctx.tool_calls_issued_by(issuer) <= duplicate_ids:
+                    charged.add(issuer.span_id)
                     avoidable.append(AvoidableSpan(issuer.span_id, 1.0, "all", "LLM call that re-issued a duplicate tool call"))
         outcome_kind, outcome_fp = _outcome(duplicates[0])
         if varied_errors:
             outcome_text = f"{distinct_errors} different errors, each seen before"
+        elif distinct_outcomes > 1:
+            outcome_text = f"{distinct_outcomes} different outcomes, each seen before"
         elif outcome_kind == "error":
             outcome_text = f"same error: {duplicates[0].error_type or short(outcome_fp, 12)}"
         elif outcome_kind == "result":
@@ -192,7 +211,7 @@ class ToolCallCycling(Rule):
             ),
         ]
         if corpus_known:
-            evidence.append(Evidence("corpus", f"corpus fingerprint {short(events[0].corpus_fingerprint)} unchanged across calls"))
+            evidence.append(Evidence("corpus", "corpus fingerprint unchanged between each duplicate and the call it repeats"))
         if ctx.progress.has_telemetry:
             evidence.append(Evidence("progress", f"{transitions} meaningful state transition(s) between the first and last call"))
         sizes = [e.tool_result_tokens for e in events if e.tool_result_tokens]
@@ -206,14 +225,22 @@ class ToolCallCycling(Rule):
                 f"another model call and gets {'an error it has already seen' if varied_errors else 'the same error'}."
             )
         else:
-            summary = f"'{tool_name}' repeated {len(duplicates)} time(s) with identical arguments and an unchanged outcome"
+            if distinct_outcomes > 1:
+                how = "only outcomes already seen"
+            elif outcome_kind == "unknown":
+                how = "no recorded outcome to compare"
+            else:
+                how = "an unchanged outcome"
+            summary = f"'{tool_name}' repeated {len(duplicates)} time(s) with identical arguments and {how}"
             root_cause = (
                 f"{agent or 'The caller'} keeps invoking '{tool_name}' with the same arguments and nothing in the task state "
                 "tells it the answer it already has is final, so each call re-does work whose result it already holds."
             )
+        # One repeat is worth showing, but not worth failing a build that stops on high severity.
+        severity_cfg = {"severity": "low", **cfg} if len(duplicates) == 1 else cfg
         return self.finding(
             ctx,
-            cfg,
+            severity_cfg,
             summary=summary,
             confidence=conf,
             span_ids=[e.span_id for e in events],
@@ -234,16 +261,6 @@ class ToolCallCycling(Rule):
             baseline="Baseline: the first call with each distinct outcome runs once; duplicates and the LLM calls that re-issued them are avoidable.",
             key=f"{tool_name}:{args_fp}",
         )
-
-    @staticmethod
-    def _issuing_llm_call(ctx: DetectionContext, duplicate: CanonicalEvent, previous: CanonicalEvent) -> CanonicalEvent | None:
-        agent = ctx.agent_of(duplicate)
-        candidates = [
-            c
-            for c in ctx.llm_calls
-            if ctx.agent_of(c) == agent and previous.end_or_start <= c.timestamp <= duplicate.timestamp
-        ]
-        return candidates[-1] if candidates else None
 
     def remediate(self, finding: Finding) -> list[Remediation]:
         tool = finding.metrics.get("tool", "the tool")

@@ -170,7 +170,7 @@ def missing_termination() -> Scenario:
     spans: list[str] = []
     with b.agent_run("assistant"):
         b.llm("assistant", input_tokens=1000, output_tokens=120, purpose="route", output="r1")
-        b.tool("assistant", "search_kb", {"q": "reset password"}, result={"article": "KB-12"})
+        first = b.tool("assistant", "search_kb", {"q": "reset password"}, result={"article": "KB-12"})
         b.state("assistant", "answer_ready")
         b.llm("assistant", input_tokens=1800, output_tokens=220, purpose="final_answer", output="answer")
         spans.append(b.complete("assistant"))
@@ -182,7 +182,10 @@ def missing_termination() -> Scenario:
         "The task is marked complete, then the agent makes three more model calls and one repeated tool call.",
         "positive",
         b,
-        expected=[expect("AEI-010", spans, "four calls after the completion signal")],
+        expected=[
+            expect("AEI-010", spans, "four calls after the completion signal"),
+            expect("AEI-003", [first, spans[-1]], "the repeated search returns what the first one did"),
+        ],
     )
 
 

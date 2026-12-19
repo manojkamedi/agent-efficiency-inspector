@@ -190,8 +190,65 @@ def test_aei003_freshness_window_and_ignore_list():
 def test_aei003_threshold():
     b = TraceBuilder("t")
     repeat_search(b, 2)
-    assert not by_rule(analyze(b), "AEI-003")
-    assert by_rule(analyze(b, AEI_003={"min_repeats": 2}), "AEI-003")
+    (finding,) = by_rule(analyze(b), "AEI-003")
+    assert finding.severity in ("low", "medium")  # one repeat never fails a build on "high"
+    assert not by_rule(analyze(b, AEI_003={"min_repeats": 3}), "AEI-003")
+
+
+def test_aei003_spares_a_model_call_that_also_asked_for_something_new():
+    b = TraceBuilder("t")
+    with b.agent_run("a"):
+        b.llm("a", input_tokens=100, output_tokens=5)
+        b.tool("a", "read", {"f": 1}, result="one")
+        b.llm("a", input_tokens=100, output_tokens=5)
+        repeated = b.tool("a", "read", {"f": 1}, result="one")
+        b.tool("a", "read", {"f": 2}, result="two")
+    (finding,) = by_rule(analyze(b), "AEI-003")
+    assert [s.span_id for s in finding.avoidable] == [repeated]
+
+
+def _repeat_with_outcomes(*outcomes):
+    b = TraceBuilder("t")
+    with b.agent_run("a"):
+        for outcome in outcomes:
+            b.llm("a", input_tokens=100, output_tokens=5)
+            if outcome is None:
+                b.tool("a", "read", {"f": 1})
+            elif outcome.startswith("!"):
+                b.tool("a", "read", {"f": 1}, status="error", error_type="E", error_message=outcome)
+            else:
+                b.tool("a", "read", {"f": 1}, result=outcome)
+    return by_rule(analyze(b), "AEI-003")
+
+
+def test_aei003_describes_a_group_that_mixes_failures_and_results():
+    (finding,) = _repeat_with_outcomes("!down", "!down", "!down", "r", "r")
+    assert finding.metrics["repeated_outcome"] == "mixed" and finding.metrics["duplicate_calls"] == 3
+    assert "only outcomes already seen" in finding.summary and "2 different outcomes" in finding.evidence[1].detail
+    assert "Memoize" in finding.remediation[0].title
+    # Below min_failed_repeats the failures drop out and only the repeated result is left.
+    (finding,) = _repeat_with_outcomes("!down", "!down", "r", "r")
+    assert finding.metrics["repeated_outcome"] == "result" and finding.metrics["duplicate_calls"] == 1
+
+
+def test_aei003_two_calls_without_a_recorded_outcome_are_not_an_exact_repeat():
+    assert not _repeat_with_outcomes(None, None)
+    (finding,) = _repeat_with_outcomes(None, None, None)
+    assert "no recorded outcome" in finding.summary
+
+
+def test_aei003_stays_fast_when_one_call_repeats_thousands_of_times():
+    import time
+
+    b = TraceBuilder("t")
+    with b.agent_run("a"):
+        for _ in range(3000):
+            b.llm("a", input_tokens=100, output_tokens=5)
+            b.tool("a", "read", {"f": 1}, result="r")
+    start = time.perf_counter()
+    (finding,) = by_rule(analyze(b), "AEI-003")
+    assert len(finding.avoidable) == 2 * 2999
+    assert time.perf_counter() - start < 5  # took about 8 s when every duplicate scanned the whole trace
 
 
 def test_aei003_missing_argument_fingerprints_are_insufficient_evidence():

@@ -13,13 +13,16 @@ Span types handled: agent, generation, response, function, handoff. Everything e
 kept as ``other`` so the hierarchy stays intact.
 
 Source: https://openai.github.io/openai-agents-python/tracing/ (checked 2026-11-09). The
-documentation lists span types and the ``started_at``, ``ended_at``, ``trace_id``,
-``parent_id`` and ``span_data`` fields. The inner ``span_data`` field names used here
-(``usage``, ``model``, ``from_agent``, ``to_agent``, ``input``, ``output``) and the span
-``id`` and ``error`` shapes were confirmed on 2026-12-19 against live exports from
-openai-agents 0.28.0 driving a Claude model through LiteLLM (tests/fixtures/openai_agents_live).
-That path emits ``generation`` spans. ``response`` spans, which the SDK emits for OpenAI's
-Responses API, are still exercised by hand-written fixtures only. See docs/limitations.md.
+documentation lists span types and the fields around ``span_data``. The fields inside it, the
+span ``id`` and the ``error`` shape were checked against exports of openai-agents 0.28.0:
+
+* live runs of a Claude model through LiteLLM (tests/fixtures/openai_agents_live):
+  ``generation`` spans, handoffs and errors;
+* runs with a scripted local model (tests/fixtures/captured): ``generation`` and ``response``
+  spans. No run against OpenAI's own API has been captured.
+
+Response spans carry no model name; the processor in integrations/openai_agents/README.md adds
+it. See docs/limitations.md.
 """
 
 from __future__ import annotations

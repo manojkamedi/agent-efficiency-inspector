@@ -4,13 +4,19 @@ from __future__ import annotations
 
 from typing import Any
 
-from .base import Adapter
+from .base import Adapter, as_docs
 from .canonical import CanonicalAdapter
+from .claude_code import ClaudeCodeAdapter
 from .openai_agents import OpenAIAgentsAdapter
 from .otel import OtlpJsonAdapter
 
 # Order matters: specific formats first, the permissive canonical adapter last.
-ADAPTERS: tuple[Adapter, ...] = (OtlpJsonAdapter(), OpenAIAgentsAdapter(), CanonicalAdapter())
+ADAPTERS: tuple[Adapter, ...] = (
+    OtlpJsonAdapter(),
+    OpenAIAgentsAdapter(),
+    ClaudeCodeAdapter(),
+    CanonicalAdapter(),
+)
 
 
 def adapter_names() -> list[str]:
@@ -35,9 +41,11 @@ __all__ = [
     "ADAPTERS",
     "Adapter",
     "CanonicalAdapter",
+    "ClaudeCodeAdapter",
     "OpenAIAgentsAdapter",
     "OtlpJsonAdapter",
     "adapter_names",
+    "as_docs",
     "detect_adapter",
     "get_adapter",
 ]

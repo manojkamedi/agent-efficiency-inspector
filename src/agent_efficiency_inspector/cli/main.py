@@ -390,7 +390,7 @@ def _common(parser: argparse.ArgumentParser, *, adapter: bool = True) -> None:
     parser.add_argument("--config", help="configuration file (default: ./agent-efficiency-inspector.yaml if present)")
     parser.add_argument("--pricing", help="pricing catalog (YAML or JSON); without one, tokens are reported and no cost is calculated")
     if adapter:
-        parser.add_argument("--adapter", help="force a source adapter instead of auto-detecting (canonical, otlp-json, openai-agents)")
+        parser.add_argument("--adapter", help="force a source adapter instead of auto-detecting (canonical, otlp-json, openai-agents, claude-code)")
         parser.add_argument("--no-validate", action="store_true", help="skip per-event JSON Schema validation (faster on huge traces)")
 
 

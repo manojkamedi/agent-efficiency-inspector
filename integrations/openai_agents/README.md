@@ -10,13 +10,16 @@ agent-efficiency-inspector analyze example_trace.json
 
 ## Status
 
-Implemented. Tested on three **live** captures (openai-agents 0.28.0 driving a Claude model through LiteLLM, kept in [`tests/fixtures/openai_agents_live`](../../tests/fixtures/openai_agents_live/)) and on a hand-built trace. The live runs confirmed the span `id`, the `span_data` fields the adapter reads (`usage`, `model`, `from_agent`, `to_agent`, `input`, `output`) and the `error` object.
+Implemented. Tested on two kinds of export from openai-agents 0.28.0, and on the hand-built trace above:
 
-Those runs emit `generation` spans. `response` spans, which the SDK emits when it calls OpenAI's Responses API, have **not** been captured live. If you run on an OpenAI model, please contribute the export as a fixture.
+- **Live**, with a Claude model through LiteLLM ([`tests/fixtures/openai_agents_live`](../../tests/fixtures/openai_agents_live/)): `generation` spans, handoffs, and the `error` object of failed tools.
+- **With a scripted local model** ([`tests/fixtures/captured`](../../tests/fixtures/captured/)): `generation` spans from the Chat Completions API and `response` spans from the Responses API. The SDK and its tracing are real, the model's answers are not.
+
+No run against OpenAI's own API has been captured. If you have one, please contribute the export as a fixture.
 
 ## Getting spans out
 
-The SDK lets you add a trace processor next to the default one (`add_trace_processor`) or replace it (`set_trace_processors`). A processor that writes each finished span's export to JSONL produces files this adapter reads. The live captures were written this way:
+The SDK lets you add a trace processor next to the default one (`add_trace_processor`) or replace it (`set_trace_processors`). A processor that writes each finished span's export to JSONL produces files this adapter reads. Both kinds of capture were written this way:
 
 ```python
 import json
@@ -28,7 +31,12 @@ class JsonlProcessor(TracingProcessor):
     def on_trace_start(self, trace): self._write(trace.export())
     def on_trace_end(self, trace): pass
     def on_span_start(self, span): pass
-    def on_span_end(self, span): self._write(span.export())
+    def on_span_end(self, span):
+        item = span.export()
+        response = getattr(span.span_data, "response", None)
+        if response is not None:  # the export leaves the model name out, and cost needs it
+            item["span_data"]["model"] = response.model
+        self._write(item)
     def shutdown(self): pass
     def force_flush(self): pass
     def _write(self, item):

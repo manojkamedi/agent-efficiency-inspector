@@ -17,4 +17,4 @@ What was planted: the carrier timeouts, and in the third run the retry line in t
 Everything else is what the model chose to do.
 
 Not covered: these runs emit `generation` spans. `response` spans, which the SDK emits for
-OpenAI's Responses API, have not been captured live.
+OpenAI's Responses API, have not been captured live. `../captured` has them from a scripted model.
