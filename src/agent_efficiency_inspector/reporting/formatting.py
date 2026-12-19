@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 SEVERITY_ORDER = ["critical", "high", "medium", "low", "info"]
@@ -47,3 +48,15 @@ def severity_key(severity: str) -> int:
 
 def status_label(status: str) -> str:
     return {"confirmed": "confirmed", "provisional": "PROVISIONAL", "insufficient_evidence": "insufficient evidence"}[status]
+
+
+_CI_COMMAND = re.compile(r"(?m)^([ \t]*):(?=:)|##(?=\[)")
+
+
+def join_lines(lines: list[str]) -> str:
+    """Join report lines so that a name from a trace cannot act as a GitHub Actions command.
+
+    The runner reads ``::command::`` at the start of any line, even indented, and ``##[command]``
+    anywhere. A space breaks both without hiding the text.
+    """
+    return _CI_COMMAND.sub(lambda m: "## " if m[1] is None else f"{m[1]}: ", "\n".join(lines))

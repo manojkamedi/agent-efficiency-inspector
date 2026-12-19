@@ -9,7 +9,7 @@ from typing import Any
 from ..analysis.analyzer import TraceAnalysis
 from ..schema.findings import STATUS_INSUFFICIENT
 from ..schema.models import EventType
-from .formatting import fmt_int, fmt_money
+from .formatting import fmt_int, fmt_money, join_lines
 
 
 def _formatter(key: str, money: bool, currency: str | None) -> Callable[[Any], str]:
@@ -139,7 +139,7 @@ def render_compare_text(result: dict[str, Any]) -> str:
     ]
     if not (b["usage_complete"] and o["usage_complete"]):
         lines.append("  note: some LLM calls report no usage, so token and cost figures are lower bounds.")
-    return "\n".join(lines) + "\n"
+    return join_lines(lines) + "\n"
 
 
 def render_compare_markdown(result: dict[str, Any]) -> str:
@@ -172,4 +172,4 @@ def render_compare_markdown(result: dict[str, Any]) -> str:
         f"> {result['caveat']}",
         "",
     ]
-    return "\n".join(out)
+    return join_lines(out)

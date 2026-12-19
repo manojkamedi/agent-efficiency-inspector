@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from .formatting import fmt_duration, fmt_int, fmt_metric, fmt_money, fmt_pct, status_label
+from .formatting import (
+    fmt_duration,
+    fmt_int,
+    fmt_metric,
+    fmt_money,
+    fmt_pct,
+    join_lines,
+    status_label,
+)
 
 
 def _table(headers: list[str], rows: list[list[str]]) -> list[str]:
@@ -160,7 +168,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         md += ["### Repetition judged legitimate", ""]
         md += [f"- {r['rule_id']} {r['operation']}: {r['attempts']} occurrence(s), {r['reason']}" for r in report["legitimate_repetition"]]
         md.append("")
-    return "\n".join(md).rstrip() + "\n"
+    return join_lines(md).rstrip() + "\n"
 
 
 def _avoid_text(f: dict[str, Any]) -> str:
@@ -190,4 +198,4 @@ def render_batch_markdown(batch: dict[str, Any]) -> str:
     )
     for report in batch["reports"]:
         md.append(render_markdown(report).replace("\n# ", "\n## ", 1).replace("# Agent efficiency report", "## Agent efficiency report", 1))
-    return "\n".join(md)
+    return join_lines(md)

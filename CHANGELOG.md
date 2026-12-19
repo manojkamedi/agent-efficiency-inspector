@@ -11,6 +11,7 @@ First release. Everything below is implemented and tested; see [docs/limitations
 - Provider-aware token accounting (cached tokens as subsets, no double counting, unknown is never zero), a dated pricing catalog, avoidable tokens and cost as a union across findings.
 - CLI: `analyze`, `compare`, `rules`, `config`, `validate`, `dashboard`, `monitor`, `schema`.
 - Reports: text, JSON, Markdown, self-contained HTML, SARIF 2.1.0, GitHub annotations, multi-trace dashboard.
-- Live monitoring: incremental graphs, provisional alerts, finalization, idle timeout, retention limits, loopback OTLP/HTTP receiver that refuses browser requests and bounds decompressed size.
+- Live monitoring: incremental graphs, provisional alerts, finalization, idle timeout, retention limits, loopback OTLP/HTTP receiver that refuses browser requests and bounds decompressed size and gzip members.
+- Names and ids from a trace cannot drive the terminal or forge CI commands in text and Markdown reports.
 - Reusable `skill/SKILL.md` for coding agents.
-- 23-scenario synthetic benchmark with ground truth and an independent token and cost calculation; about 290 tests.
+- 23-scenario synthetic benchmark with ground truth and an independent token and cost calculation; about 310 tests.

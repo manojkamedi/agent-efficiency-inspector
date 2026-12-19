@@ -25,6 +25,8 @@ from .live import LiveMonitor
 
 log = logging.getLogger(__name__)
 MAX_BODY_BYTES = 64 * 1024 * 1024  # OTLP spec recommends a 64 MiB default limit
+MAX_GZIP_MEMBERS = 1000  # exporters send one; the format allows any number
+_GZIP_CHUNK = 64 * 1024
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 _OTLP = OtlpJsonAdapter()
 _CANONICAL = CanonicalAdapter()
@@ -41,16 +43,31 @@ class BodyTooLarge(Exception):
 
 
 def _gunzip(body: bytes, limit: int) -> bytes:
-    """Decompress gzip without ever producing more than ``limit`` bytes (plus one, to detect excess)."""
+    """Decompress gzip without ever producing more than ``limit`` bytes (plus one, to detect excess).
+
+    Input is fed in chunks, so reaching the end of a member copies at most one chunk, not the rest
+    of the body. Together with the member limit, this keeps a body of many tiny members cheap.
+    """
     out = bytearray()
-    while body:
+    position = members = 0
+    while position < len(body):
+        members += 1
+        if members > MAX_GZIP_MEMBERS:
+            raise ValueError("too many gzip members")
         member = zlib.decompressobj(wbits=31)  # 31: expect a gzip header and trailer
-        out += member.decompress(body, limit + 1 - len(out))
-        if len(out) > limit:
-            raise BodyTooLarge
-        if not member.eof:
-            raise ValueError("truncated gzip body")
-        body = member.unused_data.lstrip(b"\x00")  # gzip allows several members and zero padding
+        while not member.eof:
+            chunk = body[position : position + _GZIP_CHUNK]
+            if not chunk:
+                raise ValueError("truncated gzip body")
+            out += member.decompress(chunk, limit + 1 - len(out))
+            if len(out) > limit:
+                raise BodyTooLarge
+            position += len(chunk) - len(member.unused_data)
+        while chunk := body[position : position + _GZIP_CHUNK]:  # gzip allows zero padding here
+            padding = len(chunk) - len(chunk.lstrip(b"\x00"))
+            position += padding
+            if padding < len(chunk):
+                break
     return bytes(out)
 
 

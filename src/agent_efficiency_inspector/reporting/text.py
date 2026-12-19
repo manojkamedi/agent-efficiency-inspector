@@ -5,7 +5,15 @@ from __future__ import annotations
 import textwrap
 from typing import Any
 
-from .formatting import fmt_duration, fmt_int, fmt_metric, fmt_money, fmt_pct, status_label
+from .formatting import (
+    fmt_duration,
+    fmt_int,
+    fmt_metric,
+    fmt_money,
+    fmt_pct,
+    join_lines,
+    status_label,
+)
 
 
 def _wrap(text: str, indent: str, width: int = 100) -> list[str]:
@@ -110,7 +118,7 @@ def render_text(report: dict[str, Any], *, verbose: bool = False) -> str:
     for note in dq["ingestion"]["notes"][:5]:
         out += _wrap(f"- ingestion: {note}", "  ")
     out.append("")
-    return "\n".join(out)
+    return join_lines(out)
 
 
 def render_batch_text(batch: dict[str, Any], *, verbose: bool = False) -> str:
@@ -126,4 +134,4 @@ def render_batch_text(batch: dict[str, Any], *, verbose: bool = False) -> str:
     ]
     for report in batch["reports"]:
         lines.append(render_text(report, verbose=verbose))
-    return "\n".join(lines)
+    return join_lines(lines)

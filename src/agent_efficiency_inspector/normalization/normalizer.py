@@ -8,6 +8,7 @@ provider usage objects, and then discards the raw values.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
 from typing import Any
@@ -114,11 +115,29 @@ _ROLE_KIND = {
 }
 
 
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+
+
+def _retained(value: Any) -> str:
+    """Make a string safe to keep in an event, and so to print in any report.
+
+    Control characters become spaces: they could drive a terminal, or start a new line that a CI
+    log reads as a workflow command. Text that is not valid Unicode cannot be written as UTF-8,
+    so the event is refused.
+    """
+    text = _CONTROL_CHARS.sub(" ", str(value))
+    if not text.isascii():
+        try:
+            text.encode("utf-8")
+        except UnicodeEncodeError:
+            raise NormalizationError("invalid Unicode in a name, id or attribute") from None
+    return text
+
+
 def _text(value: Any) -> str | None:
     if value is None:
         return None
-    text = str(value).strip()
-    return text or None
+    return _retained(value).strip() or None
 
 
 def _int_at_least(value: Any, minimum: int) -> int | None:
@@ -166,7 +185,7 @@ class Normalizer:
         notes: list[str] = []
         for key in raw:
             if key not in _KNOWN_KEYS:
-                notes.append(f"unknown field '{key}' ignored")
+                notes.append(f"unknown field '{_retained(key)}' ignored")
 
         trace_id = _text(raw.get("trace_id"))
         span_id = _text(raw.get("span_id"))
@@ -323,7 +342,7 @@ class Normalizer:
         self._apply_documents(event, raw)
         consumed = raw.get("consumed_fingerprints")
         if isinstance(consumed, list) and consumed:
-            event.consumed_fingerprints = [str(c) for c in consumed]
+            event.consumed_fingerprints = [_retained(c) for c in consumed]
 
     def _segments(
         self, event: CanonicalEvent, raw: Mapping[str, Any], notes: list[str]
@@ -341,7 +360,7 @@ class Normalizer:
                 tokens = to_token_count(item.get("tokens"))
                 estimated = bool(item.get("tokens_estimated", False))
                 if item.get("fingerprint"):
-                    fp = str(item["fingerprint"])
+                    fp = _retained(item["fingerprint"])
                 elif item.get("text") is not None:
                     text = str(item["text"])
                     fp = fingerprint_text(text, opts)
@@ -398,12 +417,12 @@ class Normalizer:
                 if not isinstance(doc, Mapping):
                     continue
                 if doc.get("id") is not None:
-                    ids.append(str(doc["id"]))
+                    ids.append(doc["id"])
                 fp = doc.get("fingerprint") or doc.get("content_hash")
                 if fp is None and doc.get("content") is not None:
                     fp = fingerprint_text(str(doc["content"]), opts)
                 if fp is not None:
-                    fps.append(str(fp))
+                    fps.append(fp)
                 tokens = to_token_count(doc.get("tokens"))
                 if tokens is None:
                     all_have_tokens = False
@@ -412,9 +431,9 @@ class Normalizer:
             if event.tool_result_tokens is None and all_have_tokens and docs:
                 event.tool_result_tokens = token_total
         if isinstance(ids, list) and ids:
-            event.document_ids = [str(i) for i in ids]
+            event.document_ids = [_retained(i) for i in ids]
         if isinstance(fps, list) and fps:
-            event.document_fingerprints = [str(f) for f in fps]
+            event.document_fingerprints = [_retained(f) for f in fps]
         if event.tool_result_fingerprint is None and event.document_fingerprints:
             event.tool_result_fingerprint = fingerprint(sorted(event.document_fingerprints), opts)
 
@@ -444,7 +463,7 @@ class Normalizer:
         if isinstance(state, Mapping):
             event.state_fingerprint = explicit or fingerprint(state, opts)
         elif isinstance(state, str) and state.strip():
-            event.task_state = state.strip()
+            event.task_state = _text(state)
             event.state_fingerprint = explicit or fingerprint_text(state, opts)
         else:
             event.state_fingerprint = explicit
@@ -464,6 +483,6 @@ class Normalizer:
             if isinstance(value, (str, int, float, bool)):
                 cleaned = redact_value(value, self._redact)
                 if isinstance(cleaned, str):
-                    cleaned = cleaned[: self.config.max_attribute_chars]
-                event.attributes[str(key)] = cleaned
+                    cleaned = _retained(cleaned)[: self.config.max_attribute_chars]
+                event.attributes[_retained(key)] = cleaned
                 kept += 1

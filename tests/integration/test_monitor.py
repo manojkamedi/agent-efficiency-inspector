@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import http.client
 import json
+import random
 import threading
 import urllib.error
 import urllib.request
@@ -251,6 +252,26 @@ def test_server_limits_the_decompressed_size(receiver, monkeypatch):
     two_members = gzip.compress(b"{}" + b" " * 6_000) + gzip.compress(b" " * 6_000)
     assert post(receiver, "/v1/traces", two_members, headers)[0] == 413
     assert post(receiver, "/v1/traces", gzip.compress(b"{") + gzip.compress(b"}"), headers)[0] == 200
+
+
+def test_gunzip_handles_members_padding_and_chunk_boundaries():
+    gunzip = server_module._gunzip
+    noise = random.Random(0).randbytes(200_000)  # incompressible, so it spans several input chunks
+    packed = gzip.compress(noise)
+    assert gunzip(packed, 200_000) == noise
+    assert gunzip(packed + b"\x00" * 70_000 + packed, 400_000) == noise * 2
+    with pytest.raises(server_module.BodyTooLarge):
+        gunzip(packed, 199_999)
+    with pytest.raises(ValueError, match="truncated"):
+        gunzip(packed[:-1], 200_000)
+
+
+def test_server_limits_the_number_of_gzip_members(receiver):
+    headers = {"Content-Type": "application/json", "Content-Encoding": "gzip"}
+    empty, document = gzip.compress(b""), gzip.compress(b"{}")
+    most = server_module.MAX_GZIP_MEMBERS
+    assert post(receiver, "/v1/traces", document + empty * (most - 1), headers)[0] == 200
+    assert post(receiver, "/v1/traces", document + empty * most, headers)[0] == 400
 
 
 def test_server_answers_malformed_bodies_with_400(receiver):

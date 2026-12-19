@@ -28,6 +28,7 @@ from agent_efficiency_inspector.reporting import (
     render_sarif,
     render_text,
 )
+from agent_efficiency_inspector.reporting.formatting import join_lines
 from agent_efficiency_inspector.schema import SchemaValidator
 from agent_efficiency_inspector.testing import TraceBuilder
 from benchmarks.scenarios import all_scenarios, research
@@ -229,3 +230,8 @@ def test_a_fingerprint_salt_changes_every_fingerprint(tmp_path):
     salted = analyze_raw_events(with_raw_arguments(), salted_settings)[0]
     fp = lambda a: next(e.tool_arguments_fingerprint for e in a.graph.sorted_events() if e.event_type.value == "retrieval")  # noqa: E731
     assert fp(plain) != fp(salted)
+
+
+def test_join_lines_breaks_ci_commands_but_keeps_other_text():
+    joined = join_lines(["::error::a", "   ::add-mask::b", "x ##[error]c", "std::vector and # [d]"])
+    assert joined == ": :error::a\n   : :add-mask::b\nx ## [error]c\nstd::vector and # [d]"
