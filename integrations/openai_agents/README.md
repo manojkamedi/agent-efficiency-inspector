@@ -10,11 +10,13 @@ agent-efficiency-inspector analyze example_trace.json
 
 ## Status
 
-Implemented, and tested on a **hand-built** trace shaped like the documented exports. The tracing documentation confirms the span types and the `started_at`, `ended_at`, `trace_id`, `parent_id` and `span_data` fields. The inner `span_data` field names the adapter relies on (`usage`, `model`, `from_agent`, `to_agent`, `input`, `output`) and the span `id` were **not** confirmed against a live run. Run it on a real export before relying on it, and please contribute that export as a fixture.
+Implemented. Tested on three **live** captures (openai-agents 0.28.0 driving a Claude model through LiteLLM, kept in [`tests/fixtures/openai_agents_live`](../../tests/fixtures/openai_agents_live/)) and on a hand-built trace. The live runs confirmed the span `id`, the `span_data` fields the adapter reads (`usage`, `model`, `from_agent`, `to_agent`, `input`, `output`) and the `error` object.
+
+Those runs emit `generation` spans. `response` spans, which the SDK emits when it calls OpenAI's Responses API, have **not** been captured live. If you run on an OpenAI model, please contribute the export as a fixture.
 
 ## Getting spans out
 
-The SDK lets you add a trace processor next to the default one (`add_trace_processor`) or replace it (`set_trace_processors`). A processor that writes each finished span's export to JSONL produces files this adapter reads. This sketch has not been run:
+The SDK lets you add a trace processor next to the default one (`add_trace_processor`) or replace it (`set_trace_processors`). A processor that writes each finished span's export to JSONL produces files this adapter reads. The live captures were written this way:
 
 ```python
 import json

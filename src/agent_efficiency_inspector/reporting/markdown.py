@@ -25,6 +25,7 @@ def _table(headers: list[str], rows: list[list[str]]) -> list[str]:
 
 def render_markdown(report: dict[str, Any]) -> str:
     ov = report["execution_overview"]
+    errors = ov.get("errors") or {"failed_spans": 0, "groups": [], "ended_on_error": None}
     tc = report["token_consumption"]
     fin = report["financial_impact"]
     findings = report["findings"]
@@ -51,8 +52,21 @@ def render_markdown(report: dict[str, Any]) -> str:
             ["LLM requests", str(ov["llm_requests"])],
             ["Tool calls", str(ov["tool_calls"])],
             ["Trace complete", "yes" if ov["trace_complete"] else "no"],
+            ["Failed spans", str(errors["failed_spans"])],
         ],
     )
+    if errors["ended_on_error"]:
+        end = errors["ended_on_error"]
+        md += [
+            f"**The run ended on an error:** {end['error_type']} ({end['name']}). No model or tool call followed it, "
+            "so the run may have produced no result.",
+            "",
+        ]
+    if errors["groups"]:
+        md += _table(
+            ["Failed", "Kind", "Error type", "Times"],
+            [[g["name"], g["kind"], g["error_type"], str(g["count"])] for g in errors["groups"]],
+        )
     if report["delegation"]:
         md.append("Delegations seen:")
         md.append("")

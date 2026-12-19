@@ -15,9 +15,11 @@ kept as ``other`` so the hierarchy stays intact.
 Source: https://openai.github.io/openai-agents-python/tracing/ (checked 2026-11-09). The
 documentation lists span types and the ``started_at``, ``ended_at``, ``trace_id``,
 ``parent_id`` and ``span_data`` fields. The inner ``span_data`` field names used here
-(``usage``, ``model``, ``from_agent``, ``to_agent``, ``input``, ``output``) follow the SDK's
-public span-data classes and are exercised by hand-written fixtures only; they have not
-been verified against a live SDK run. See docs/limitations.md.
+(``usage``, ``model``, ``from_agent``, ``to_agent``, ``input``, ``output``) and the span
+``id`` and ``error`` shapes were confirmed on 2026-12-19 against live exports from
+openai-agents 0.28.0 driving a Claude model through LiteLLM (tests/fixtures/openai_agents_live).
+That path emits ``generation`` spans. ``response`` spans, which the SDK emits for OpenAI's
+Responses API, are still exercised by hand-written fixtures only. See docs/limitations.md.
 """
 
 from __future__ import annotations
@@ -26,6 +28,8 @@ from collections.abc import Iterator, Mapping
 from typing import Any
 
 from .base import Adapter, as_docs
+
+_DEFAULT_ERROR_TYPE = "AgentsSDKError"
 
 
 def _items(doc: Any) -> Iterator[Mapping[str, Any]]:
@@ -42,6 +46,28 @@ def _is_sdk_item(item: Mapping[str, Any]) -> bool:
     return item.get("object") in ("trace", "trace.span") or (
         "span_data" in item and "trace_id" in item
     )
+
+
+def _error(error: Any) -> tuple[str, str]:
+    """Error type and the text to sign for a span's ``error`` object.
+
+    A live SDK export carries ``{"message": <a short category the SDK writes>, "data": {...}}``,
+    for example ``"Error running tool (non-fatal)"`` with the underlying exception text in
+    ``data["error"]``, or ``"Tool not found"`` with ``data["tool_name"]``. The category becomes
+    the error type. The data is signed with it, so two different failures of one category
+    (a timeout and a bad argument, say) get different signatures.
+    """
+    if not isinstance(error, Mapping):
+        return _DEFAULT_ERROR_TYPE, str(error)
+    category = error.get("message")
+    category = " ".join(category.split())[:80] if isinstance(category, str) else ""
+    data = error.get("data")
+    # Plain "key=value" text, not JSON: error normalization blanks out quoted strings.
+    if isinstance(data, Mapping):
+        detail = "; ".join(f"{key}={str(data[key]).replace(chr(34), '').replace(chr(39), '')}" for key in sorted(data))
+    else:
+        detail = str(data).replace('"', "").replace("'", "") if data else ""
+    return category or _DEFAULT_ERROR_TYPE, " ".join(part for part in (category, detail) if part)
 
 
 class OpenAIAgentsAdapter(Adapter):
@@ -109,6 +135,6 @@ class OpenAIAgentsAdapter(Adapter):
             )
         error = item.get("error")
         if error:
-            message = error.get("message") if isinstance(error, Mapping) else str(error)
-            raw.update(status="error", error_type="AgentsSDKError", error_message=message)
+            error_type, message = _error(error)
+            raw.update(status="error", error_type=error_type, error_message=message)
         return {k: v for k, v in raw.items() if v is not None}

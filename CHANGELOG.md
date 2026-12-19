@@ -6,6 +6,7 @@ First release. Everything below is implemented and tested; see [docs/limitations
 
 - Canonical event model with JSON Schemas (event, finding, report, config), validation, schema versioning, duplicate and timestamp handling, and a fast validation path proven sound by a fuzz test.
 - Adapters: canonical JSON and JSONL, OTLP/JSON (OpenTelemetry GenAI and OpenInference attributes), OpenAI Agents SDK export. Python SDK and JavaScript emitter for custom agents.
+- The OpenAI Agents SDK adapter is tested on three live captures (a Claude model through LiteLLM). Reports list failed spans and say when a run ended on an error. A tool that is retried and fails the same way gets retry-limit advice, not caching advice.
 - Twelve deterministic rules AEI-001 to AEI-012 with configurable thresholds, readable confidence factors, insufficient-evidence results, provisional and confirmed status, and code-level remediation.
 - Seven metrics (RAR, CGR, DTCR, ERR, TRR, PE, CA) that report "unavailable" instead of guessing.
 - Provider-aware token accounting (cached tokens as subsets, no double counting, unknown is never zero), a dated pricing catalog, avoidable tokens and cost as a union across findings.
