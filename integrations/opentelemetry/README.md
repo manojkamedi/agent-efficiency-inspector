@@ -25,7 +25,7 @@ export OTEL_EXPORTER_OTLP_PROTOCOL=http/json
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
 ```
 
-OTLP over protobuf and gRPC are not supported (the receiver answers 415 with the fix). The receiver binds to loopback only unless you pass `--allow-remote`, and has no authentication.
+OTLP over protobuf and gRPC are not supported (the receiver answers 415 with the fix). The receiver binds to loopback only unless you pass `--allow-remote`, and has no authentication. It also refuses requests addressed to another host name, such as `host.docker.internal` from a container, unless you pass that flag, and always refuses requests from web pages.
 
 ## Attributes that are read
 

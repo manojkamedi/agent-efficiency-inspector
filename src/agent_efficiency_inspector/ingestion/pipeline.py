@@ -65,6 +65,12 @@ class EventPipeline:
             quality.invalid_events += 1
             quality.note(f"event skipped: {exc}")
             return None
+        except (ArithmeticError, AttributeError, TypeError, ValueError) as exc:
+            # Out-of-range timestamps, lone surrogates and the like: one bad event must not stop
+            # the batch. Only the error type is noted, because messages can quote the value.
+            quality.invalid_events += 1
+            quality.note(f"event skipped: unusable value ({type(exc).__name__})")
+            return None
         for note in result.notes:
             quality.note(note)
         if result.assumed_utc:

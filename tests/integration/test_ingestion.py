@@ -81,6 +81,24 @@ def test_invalid_events_and_bad_lines_are_counted_not_fatal(tmp_path):
     assert "invalid JSON on line" in notes and "timestamp" in notes
 
 
+def test_extreme_values_skip_the_event_not_the_file(tmp_path):
+    b = TraceBuilder("t")
+    with b.agent_run("a"):
+        b.llm("a", input_tokens=1, output_tokens=1)
+    base = b.events[-1]
+    bad = [
+        {**base, "span_id": "huge", "timestamp": 10**30},
+        {**base, "span_id": "inf", "timestamp": float("inf")},
+        {**base, "span_id": "surrogate", "prompt_text": "PRIVATE \ud800"},
+    ]
+    path = tmp_path / "t.json"
+    path.write_text(json.dumps([*bad, *b.events]), encoding="utf-8")
+    bundle = ingest_file(path, EventPipeline()).traces[0]
+    assert len(bundle.events) == len(b.events)
+    assert bundle.quality.invalid_events == 3
+    assert not any("PRIVATE" in note for note in bundle.quality.notes)
+
+
 def test_naive_timestamps_are_assumed_utc_and_noted(tmp_path):
     event = {"trace_id": "t", "span_id": "s", "event_type": "llm_call", "timestamp": "2026-01-15T10:00:00"}
     (tmp_path / "n.json").write_text(json.dumps([event]), encoding="utf-8")
