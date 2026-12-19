@@ -97,7 +97,7 @@ def test_openai_agents_trace_maps_spans_handoffs_usage_and_workflow(project_root
 
 # ---- detection, formats and errors --------------------------------------------------------------
 def test_adapter_detection(project_root):
-    assert adapter_names() == ["otlp-json", "openai-agents", "canonical"]
+    assert adapter_names() == ["otlp-json", "openai-agents", "claude-code", "canonical"]
     otlp = json.loads((project_root / OTEL).read_text())
     assert detect_adapter(otlp).name == "otlp-json"
     openai = json.loads((project_root / OPENAI).read_text())

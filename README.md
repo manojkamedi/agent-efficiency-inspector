@@ -31,6 +31,28 @@ FINANCIAL IMPACT
 
 The output above is abridged, and its prices are illustrative values from `benchmarks/pricing.yaml`. The inspector ships no real prices. See [examples/reports/](https://github.com/manojkamedi/agent-efficiency-inspector/tree/main/examples/reports/) for the full text, Markdown and JSON reports.
 
+## Try it on your own Claude Code sessions
+
+Claude Code keeps a transcript of every session on your computer. Point the inspector at that folder, or at one session:
+
+```bash
+agent-efficiency-inspector analyze ~/.claude/projects/ --format html -o sessions.html
+agent-efficiency-inspector analyze ~/.claude/projects/<project>/<session>.jsonl
+```
+
+It counts each model reply once (the transcript repeats its usage on several lines, so adding the lines up gives up to 2.5 times too much), joins subagents to the session that started them, and does not call a test run wasted when a file changed since the last one.
+
+## How often is it right?
+
+Measured on [RedundancyBench](https://github.com/hu-my/RedundancyBench): real agent runs in which people marked the redundant steps.
+
+| Labels | Flagged steps that were right | Labeled steps found | F1 |
+|---|---|---|---|
+| First release, 196 runs | 228 of 270 (84%) | 228 of 1,386 (16%) | 0.275 |
+| Revised labels, 189 runs | 252 of 252 (100%) | 252 of 1,314 (19%) | 0.322 |
+
+**So: trust what it flags, but do not read a clean report as "no waste".** It finds about two thirds of the *duplicated* steps and almost none of the other kinds, such as exploring something irrelevant, because those need an understanding of the task. [docs/real-traces.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/real-traces.md) has the method, the caveats and the commands to repeat it.
+
 ## What it detects
 
 | Rule | Anti-pattern | How it is found |
@@ -52,17 +74,13 @@ The goal is not fewer LLM calls. The goal is no *unnecessary* ones. A retry that
 
 ## Install
 
-```bash
-pip install agent-efficiency-inspector
-agent-efficiency-inspector --version
-```
-
-Or, to get the examples used below as well:
+It is not on PyPI yet, so install it from the source:
 
 ```bash
 git clone https://github.com/manojkamedi/agent-efficiency-inspector
 cd agent-efficiency-inspector
 pip install .
+agent-efficiency-inspector --version
 ```
 
 This is an alpha release: rules, thresholds and the report format may still change.
@@ -98,16 +116,18 @@ Add `--pricing rates.yaml` to get money figures. Without a pricing file you get 
 
 | Source | Status |
 |---|---|
+| Claude Code sessions (`~/.claude/projects`) | Implemented, run on 11 real sessions |
 | Canonical JSON / JSONL ([format](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/trace-format.md)) | Implemented and tested |
 | OpenTelemetry OTLP/JSON, GenAI semantic conventions | Implemented, tested on fixtures modeled on the conventions |
-| OpenInference attributes (over OTLP/JSON) | Implemented, tested on fixtures modeled on the conventions |
-| OpenAI Agents SDK trace export | Implemented, tested on a fixture modeled on the documented shape |
+| OpenInference attributes (over OTLP/JSON) | Implemented, tested on exports captured from LangGraph and the OpenAI Agents SDK |
+| OpenAI Agents SDK trace export | Implemented, tested on captured exports (handoffs on a hand-written one) |
 | Custom Python agents ([`sdk.py`](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/src/agent_efficiency_inspector/sdk.py)) | Implemented and tested |
 | Custom JavaScript / TypeScript agents ([emitter](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/integrations/custom/js/agent_emitter.mjs)) | Implemented and tested with Node 24 (plain JavaScript; usable from TypeScript) |
 | OTLP over protobuf | Not supported. Use `OTEL_EXPORTER_OTLP_PROTOCOL=http/json` |
-| LangGraph, CrewAI, AutoGen | **Planned.** No adapter is shipped, so no support is claimed. See [integrations](https://github.com/manojkamedi/agent-efficiency-inspector/tree/main/integrations/) |
+| LangGraph | Through OpenInference, see above. There is no adapter of its own |
+| CrewAI, AutoGen | **Planned.** No adapter is shipped, so no support is claimed |
 
-No framework adapter has yet been verified against output from a live framework run. The OpenTelemetry, OpenInference and OpenAI Agents adapters follow the published conventions and are tested against hand-modeled traces. See [docs/limitations.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/limitations.md).
+The captured exports come from the real frameworks with a scripted local model. The plain OpenTelemetry GenAI adapter has only been tested on hand-modeled traces. See [docs/limitations.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/limitations.md).
 
 ## Reading a report
 
@@ -137,7 +157,7 @@ Every rule threshold can be overridden under `rules.AEI-0xx`; `agent-efficiency-
 
 Analysis is local. Reports and traces carry fingerprints, token counts, ids and names, never prompts, tool arguments or tool results. Raw content passed to the SDK, to an adapter or to the normalizer is hashed and dropped. Set a fingerprint salt if traces leave your machine. Details in [docs/privacy.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/privacy.md).
 
-## Benchmarks
+## Synthetic benchmark
 
 23 synthetic scenarios with ground truth, including legitimate-behaviour negatives, an incomplete trace, an insufficient-evidence case and two optimized-versus-unoptimized pairs. On that suite the analyzer scores precision 1.0, recall 1.0, token accounting exact, cost exact, and live alert latency well under a millisecond in-process.
 
@@ -166,11 +186,18 @@ dashboard/      sample dashboard
 tests/          unit, integration, regression, performance
 ```
 
+## Related tools
+
+- [redundo](https://github.com/CogentWizards/redundo) also finds repeated calls, and has its own trace collector and setup guides for several agents. Use it if you need help capturing traces.
+- [Clew](https://github.com/JEONSEWON/Clew-by-Custos) looks for one pattern, the repeated call, in Claude Code sessions and OpenTelemetry traces, and publishes results on several benchmarks.
+
+This project covers more kinds of waste (retries hidden in an SDK, delegation loops, replayed context), states its confidence and what telemetry was missing, compares two runs, and can fail a build.
+
 ## Development
 
 ```bash
 pip install -e ".[dev]"                # or: pip install -r requirements/dev.lock.txt for the exact tested versions
-python -m pytest                       # about 330 tests
+python -m pytest                       # about 370 tests
 python scripts/gen_rule_docs.py        # regenerate docs/anti-patterns from rule metadata
 python -m benchmarks.run_benchmarks --check
 ```

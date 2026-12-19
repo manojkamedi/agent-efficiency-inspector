@@ -107,6 +107,20 @@ def _json_value(value: Any) -> Any:
     return value
 
 
+def _unwrap_tool_message(value: Any) -> Any:
+    """Reduce a serialized LangChain ``ToolMessage`` to what the tool returned.
+
+    Its envelope carries a message id and a tool call id that are new on every call, so with
+    the envelope two identical results would never compare equal.
+    """
+    if isinstance(value, Mapping) and value.get("type") == "tool":
+        data = value.get("data")
+        message = data if isinstance(data, Mapping) else value
+        if "content" in message and "tool_call_id" in message:
+            return _json_value(message["content"])
+    return value
+
+
 def _indexed(attrs: Mapping[str, Any], prefix: str) -> dict[int, dict[str, Any]]:
     """Collect OpenInference flattened lists like ``llm.input_messages.0.message.role``."""
     grouped: dict[int, dict[str, Any]] = {}
@@ -294,7 +308,7 @@ class OtlpJsonAdapter(Adapter):
             raw["tool_arguments"] = _json_value(args)
         result = _first(attrs, "gen_ai.tool.call.result", "output.value")
         if result is not None and raw.get("tool_result_fingerprint") is None:
-            raw["tool_result"] = _json_value(result)
+            raw["tool_result"] = _unwrap_tool_message(_json_value(result))
         grouped = _indexed(attrs, "retrieval.documents.")
         if grouped:
             raw["documents"] = [

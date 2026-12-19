@@ -24,7 +24,7 @@ What is implemented and tested, what is partial, what is only planned. Nothing i
 - **Exact duplicates only for processing.** AEI-011 matches identical consumed source sets with identical instructions. Overlapping but different sets are not flagged.
 - **Conservative savings.** AEI-004 counts only duplicates inside one prompt as avoidable. Replay across calls is an estimate. Real waste is probably larger.
 - **Needs fingerprints.** With no prompt segments, no task fingerprints and no result hashes, most rules can only say "insufficient evidence". That is intended, and it is also a real adoption cost.
-- **Thresholds are defaults, not truths.** They were chosen for the synthetic suite and common sense, not tuned on production data.
+- **Thresholds are defaults, not truths.** Only AEI-003 has been checked on labeled real runs ([real traces](real-traces.md)). The others were chosen for the synthetic suite and common sense.
 - **Progress is defined narrowly.** Only state changes, completion, novel tool results and validation count. A workflow that makes real progress purely through LLM text, with no state or tool signal, will look stalled when state telemetry exists and unobservable when it does not.
 - **One retry layer per attempt chain.** Attempts must be siblings or share an operation id. A retry implemented as a child of the previous attempt (a chain) is counted as nesting, not as a retry layer.
 - **Timestamps.** Ordering uses timestamps with event order as a tie-break. Clock skew across machines can reorder events.
@@ -35,13 +35,14 @@ What is implemented and tested, what is partial, what is only planned. Nothing i
 |---|---|---|
 | Canonical JSON / JSONL | Implemented | tests |
 | OTLP/JSON with OpenTelemetry GenAI conventions | Implemented | a fixture modeled on the published conventions, not a live exporter |
-| OpenInference attributes over OTLP/JSON | Implemented | a fixture modeled on the published conventions |
-| OpenAI Agents SDK trace export | Implemented | a fixture modeled on the documented span and trace shapes. The inner field names (`span_data.usage`, `from_agent`, `to_agent`, `input`, `output`) come from the SDK's public classes and were not confirmed against a live run |
+| OpenInference attributes over OTLP/JSON | Implemented | exports captured from LangGraph 1.3.5 and openai-agents 0.28.0 with a scripted local model |
+| OpenAI Agents SDK trace export | Implemented | exports captured from openai-agents 0.28.0 with a scripted local model. Handoffs only on a hand-written fixture. Response spans carry no model name, so they cannot be priced unless the trace processor adds it |
+| Claude Code sessions | Implemented | 11 sanitized real sessions, versions 2.1.150 to 2.1.301. The format is not a documented interface. Requests that Claude Code leaves out of the transcript cannot be counted, see [real traces](real-traces.md) |
 | Python SDK emitter | Implemented | tests |
 | JavaScript emitter | Implemented | tests that run Node and check fingerprint parity with Python for ASCII input |
 | OTLP over protobuf | **Not supported** | requests get HTTP 415 with instructions |
 | OTLP over gRPC | **Not supported** | |
-| LangGraph | **Planned** | no adapter shipped; see `integrations/langgraph/` |
+| LangGraph | Through OpenInference | no adapter of its own; see `integrations/langgraph/` |
 | CrewAI | **Planned** | no adapter shipped |
 | AutoGen | **Planned** | no adapter shipped |
 | TypeScript typings for the emitter | Not provided | the emitter is plain JavaScript |
@@ -56,7 +57,7 @@ Limits: in-memory only; one process; evaluation re-runs the rules over a whole t
 
 ## Platforms and versions
 
-Developed on Windows. The full suite (about 330 tests), ruff and strict mypy pass in continuous integration (`.github/workflows/ci.yml`) on Ubuntu and Windows with Python 3.10, 3.11 and 3.12. The suite has also been run locally on Python 3.11, 3.13 and 3.14. The JavaScript emitter was tested with Node 20 in continuous integration and Node 24 locally. macOS has not been run.
+Developed on Windows. The full suite (about 370 tests), ruff and strict mypy pass in continuous integration (`.github/workflows/ci.yml`) on Ubuntu and Windows with Python 3.10, 3.11 and 3.12. The suite has also been run locally on Python 3.11, 3.13 and 3.14. The JavaScript emitter was tested with Node 20 in continuous integration and Node 24 locally. macOS has not been run.
 
 ## Research limits
 
@@ -64,4 +65,4 @@ The standards were read from their official pages on 2026-11-09, but not every p
 
 ## Not measured
 
-Memory use, behaviour at scale (millions of spans), accuracy on real traces, cross-framework interoperability beyond the fixtures above.
+Memory use, behaviour at scale (millions of spans), accuracy of any rule except AEI-003 on real traces, cross-framework interoperability beyond the fixtures above.

@@ -1,6 +1,6 @@
 {
   "tool_version": "0.1.0",
-  "python": "3.11.9",
+  "python": "3.13.18",
   "scenario_count": 23,
   "targets_are_goals_not_achievements": {
     "precision": 0.95,
@@ -10,20 +10,20 @@
   },
   "detection": {
     "scenarios": 23,
-    "expected_findings": 20,
-    "true_positives": 20,
+    "expected_findings": 21,
+    "true_positives": 21,
     "false_positives": 0,
     "false_negatives": 0,
     "precision": 1.0,
     "recall": 1.0,
     "f1": 1.0,
     "false_positive_rate": 0.0,
-    "false_positive_rate_basis": "0 false-positive (scenario, rule) pairs out of 257 negative pairs",
+    "false_positive_rate_basis": "0 false-positive (scenario, rule) pairs out of 256 negative pairs",
     "span_level": {
       "mean_precision": 1.0,
       "mean_recall": 1.0
     },
-    "status_correct": "20/20",
+    "status_correct": "21/21",
     "insufficient_evidence": {
       "expected": 1,
       "reported_as_expected": 1,
@@ -41,7 +41,7 @@
         "fn": 0
       },
       "AEI-003": {
-        "tp": 5,
+        "tp": 6,
         "fp": 0,
         "fn": 0
       },
@@ -237,6 +237,12 @@
             "span_recall": 1.0,
             "span_precision": 1.0,
             "status": "confirmed"
+          },
+          {
+            "rule_id": "AEI-003",
+            "span_recall": 1.0,
+            "span_precision": 1.0,
+            "status": "confirmed"
           }
         ],
         "missed": [],
@@ -425,14 +431,14 @@
   },
   "live": {
     "eval_every_n_events": 5,
-    "expected_findings_alerted": 20,
+    "expected_findings_alerted": 21,
     "alert_latency_ms": {
-      "p50": 0.23,
-      "p95": 0.47,
-      "max": 0.743
+      "p50": 0.405,
+      "p95": 0.845,
+      "max": 0.91
     },
     "event_lag": {
-      "median": 0.0,
+      "median": 0,
       "max": 0
     },
     "alerts_raised_provisional_first": 1,
@@ -513,8 +519,9 @@
       },
       {
         "scenario": "missing_termination",
-        "alerts": 1,
+        "alerts": 2,
         "rules_alerted": [
+          "AEI-003",
           "AEI-010"
         ]
       },
@@ -765,24 +772,24 @@
     "runs": [
       {
         "events": 501,
-        "ingest_validate_normalize_seconds": 0.0174,
-        "analyze_seconds": 0.0057,
-        "analyze_ms_per_1000_events": 11.33,
-        "events_per_second_end_to_end": 21687
+        "ingest_validate_normalize_seconds": 0.0235,
+        "analyze_seconds": 0.009,
+        "analyze_ms_per_1000_events": 18.01,
+        "events_per_second_end_to_end": 15407
       },
       {
         "events": 2001,
-        "ingest_validate_normalize_seconds": 0.0526,
-        "analyze_seconds": 0.026,
-        "analyze_ms_per_1000_events": 13.0,
-        "events_per_second_end_to_end": 25468
+        "ingest_validate_normalize_seconds": 0.1002,
+        "analyze_seconds": 0.0409,
+        "analyze_ms_per_1000_events": 20.43,
+        "events_per_second_end_to_end": 14180
       },
       {
         "events": 5001,
-        "ingest_validate_normalize_seconds": 0.1369,
-        "analyze_seconds": 0.0769,
-        "analyze_ms_per_1000_events": 15.38,
-        "events_per_second_end_to_end": 23392
+        "ingest_validate_normalize_seconds": 0.1961,
+        "analyze_seconds": 0.0971,
+        "analyze_ms_per_1000_events": 19.43,
+        "events_per_second_end_to_end": 17051
       }
     ],
     "note": "Single process, single thread, schema validation on. Timings vary by machine."
@@ -805,7 +812,7 @@
     },
     "live_latency_p95_seconds": {
       "target": 2.0,
-      "measured": 0.0005,
+      "measured": 0.0008,
       "met": true
     }
   }

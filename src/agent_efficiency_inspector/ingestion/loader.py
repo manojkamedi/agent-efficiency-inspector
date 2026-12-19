@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ..adapters import Adapter, detect_adapter, get_adapter
+from ..adapters import ADAPTERS, Adapter, as_docs, detect_adapter, get_adapter
 from ..logging_utils import event as log_event
 from ..normalization import DataQuality
 from .pipeline import EventPipeline, TraceBundle
@@ -40,7 +40,8 @@ def read_documents(path: Path, quality: DataQuality) -> Any:
         except ValueError:
             pass  # may be JSONL saved with a .json extension
     docs: list[Any] = []
-    for number, line in enumerate(text.splitlines(), start=1):
+    # Not splitlines(): it also breaks at U+2028 and others, which JSON strings may contain.
+    for number, line in enumerate(text.split("\n"), start=1):
         line = line.strip()
         if not line:
             continue
@@ -64,8 +65,13 @@ def ingest_file(path: str | Path, pipeline: EventPipeline, adapter_name: str | N
     if adapter is None:
         raise IngestError(
             f"{file_path}: unrecognized trace format. Supported: canonical JSON/JSONL, "
-            "OTLP/JSON, OpenAI Agents SDK export. See docs/architecture.md."
+            "OTLP/JSON, OpenAI Agents SDK export, Claude Code session. See docs/architecture.md."
         )
+    for companion in adapter.companion_files(file_path):
+        try:
+            doc = [*as_docs(doc), *as_docs(read_documents(companion, quality))]
+        except (IngestError, OSError, UnicodeDecodeError) as exc:
+            quality.note(f"{companion.name} skipped: {type(exc).__name__}")
     bundles = pipeline.build_bundles(
         adapter.to_raw_events(doc), source=str(file_path), adapter=adapter.name, file_quality=quality
     )
@@ -80,6 +86,8 @@ def iter_trace_files(path: Path) -> Iterator[Path]:
         return
     for candidate in sorted(path.rglob("*")):
         if candidate.is_file() and candidate.suffix.lower() in TRACE_SUFFIXES:
+            if any(adapter.is_companion(candidate) for adapter in ADAPTERS):
+                continue
             yield candidate
 
 

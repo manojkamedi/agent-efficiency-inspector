@@ -190,8 +190,21 @@ def test_aei003_freshness_window_and_ignore_list():
 def test_aei003_threshold():
     b = TraceBuilder("t")
     repeat_search(b, 2)
-    assert not by_rule(analyze(b), "AEI-003")
-    assert by_rule(analyze(b, AEI_003={"min_repeats": 2}), "AEI-003")
+    (finding,) = by_rule(analyze(b), "AEI-003")
+    assert finding.severity in ("low", "medium")  # one repeat never fails a build on "high"
+    assert not by_rule(analyze(b, AEI_003={"min_repeats": 3}), "AEI-003")
+
+
+def test_aei003_spares_a_model_call_that_also_asked_for_something_new():
+    b = TraceBuilder("t")
+    with b.agent_run("a"):
+        b.llm("a", input_tokens=100, output_tokens=5)
+        b.tool("a", "read", {"f": 1}, result="one")
+        b.llm("a", input_tokens=100, output_tokens=5)
+        repeated = b.tool("a", "read", {"f": 1}, result="one")
+        b.tool("a", "read", {"f": 2}, result="two")
+    (finding,) = by_rule(analyze(b), "AEI-003")
+    assert [s.span_id for s in finding.avoidable] == [repeated]
 
 
 def test_aei003_missing_argument_fingerprints_are_insufficient_evidence():

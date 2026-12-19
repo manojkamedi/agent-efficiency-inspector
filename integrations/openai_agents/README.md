@@ -10,11 +10,11 @@ agent-efficiency-inspector analyze example_trace.json
 
 ## Status
 
-Implemented, and tested on a **hand-built** trace shaped like the documented exports. The tracing documentation confirms the span types and the `started_at`, `ended_at`, `trace_id`, `parent_id` and `span_data` fields. The inner `span_data` field names the adapter relies on (`usage`, `model`, `from_agent`, `to_agent`, `input`, `output`) and the span `id` were **not** confirmed against a live run. Run it on a real export before relying on it, and please contribute that export as a fixture.
+Implemented, and tested on exports captured from openai-agents 0.28.0 for both the Responses and the Chat Completions API. Handoffs are covered only by the hand-built trace above.
 
 ## Getting spans out
 
-The SDK lets you add a trace processor next to the default one (`add_trace_processor`) or replace it (`set_trace_processors`). A processor that writes each finished span's export to JSONL produces files this adapter reads. This sketch has not been run:
+The SDK lets you add a trace processor next to the default one (`add_trace_processor`) or replace it (`set_trace_processors`). A processor that writes each finished span's export to JSONL produces files this adapter reads. The capture script runs the same processor:
 
 ```python
 import json
@@ -26,7 +26,12 @@ class JsonlProcessor(TracingProcessor):
     def on_trace_start(self, trace): self._write(trace.export())
     def on_trace_end(self, trace): pass
     def on_span_start(self, span): pass
-    def on_span_end(self, span): self._write(span.export())
+    def on_span_end(self, span):
+        item = span.export()
+        response = getattr(span.span_data, "response", None)
+        if response is not None:  # the export leaves the model name out, and cost needs it
+            item["span_data"]["model"] = response.model
+        self._write(item)
     def shutdown(self): pass
     def force_flush(self): pass
     def _write(self, item):

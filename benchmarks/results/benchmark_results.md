@@ -1,6 +1,6 @@
 # Benchmark results
 
-Tool 0.1.0, Python 3.11.9, 23 synthetic scenarios.
+Tool 0.1.0, Python 3.13.18, 23 synthetic scenarios.
 These are synthetic, self-authored scenarios. They guard against regressions; they are not evidence of real-world accuracy.
 
 ## Targets (goals, not claims)
@@ -10,13 +10,13 @@ These are synthetic, self-authored scenarios. They guard against regressions; th
 | precision | 0.95 | 1.0 | yes |
 | recall | 0.9 | 1.0 | yes |
 | token_accounting_accuracy | 0.99 | 1.0 | yes |
-| live_latency_p95_seconds | 2.0 | 0.0005 | yes |
+| live_latency_p95_seconds | 2.0 | 0.0008 | yes |
 
 ## Detection
 
-- Expected findings: 20; true positives 20, false positives 0, false negatives 0
+- Expected findings: 21; true positives 21, false positives 0, false negatives 0
 - Precision 1.0, recall 1.0, F1 1.0
-- False-positive rate 0.0 (0 false-positive (scenario, rule) pairs out of 257 negative pairs)
+- False-positive rate 0.0 (0 false-positive (scenario, rule) pairs out of 256 negative pairs)
 - Span-level mean precision 1.0, mean recall 1.0
 - Insufficient-evidence results: {'expected': 1, 'reported_as_expected': 1, 'unexpected_insufficient_findings': 0}
 - Rules without a positive scenario: none
@@ -25,7 +25,7 @@ These are synthetic, self-authored scenarios. They guard against regressions; th
 |---|---|---|---|
 | AEI-001 | 1 | 0 | 0 |
 | AEI-002 | 1 | 0 | 0 |
-| AEI-003 | 5 | 0 | 0 |
+| AEI-003 | 6 | 0 | 0 |
 | AEI-004 | 2 | 0 | 0 |
 | AEI-005 | 1 | 0 | 0 |
 | AEI-006 | 3 | 0 | 0 |
@@ -46,8 +46,8 @@ These are synthetic, self-authored scenarios. They guard against regressions; th
 
 ## Live monitoring
 
-- Alerts for 20 expected findings; latency ms p50 0.23, p95 0.47, max 0.743
-- Event lag after the last evidence span: median 0.0, max 0 event(s)
+- Alerts for 21 expected findings; latency ms p50 0.405, p95 0.845, max 0.91
+- Event lag after the last evidence span: median 0, max 0 event(s)
 - Incomplete traces kept provisional: 1/1
 - Latency is processing time from ingesting the newest evidence span to emitting the alert, replayed in-process. Network and exporter delay are not included.
 
@@ -55,9 +55,9 @@ These are synthetic, self-authored scenarios. They guard against regressions; th
 
 | Events | Analyze (s) | ms per 1k events | Events/s end to end |
 |---|---|---|---|
-| 501 | 0.0057 | 11.33 | 21687 |
-| 2001 | 0.026 | 13.0 | 25468 |
-| 5001 | 0.0769 | 15.38 | 23392 |
+| 501 | 0.009 | 18.01 | 15407 |
+| 2001 | 0.0409 | 20.43 | 14180 |
+| 5001 | 0.0971 | 19.43 | 17051 |
 
 ## Optimized vs unoptimized
 

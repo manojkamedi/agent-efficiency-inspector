@@ -77,11 +77,11 @@ def test_planning_that_follows_new_observations():
     assert rule_ids(analyze(b)) == set()
 
 
-def test_two_identical_tool_calls_are_below_the_threshold():
+def test_one_more_try_after_a_failure_is_allowed_even_if_it_fails_again():
     b = TraceBuilder("t")
     with b.agent_run("a"):
         for _ in range(2):
-            b.tool("a", "x", {"q": 1}, result=1)
+            b.tool("a", "x", {"q": 1}, status="error", error_type="E", error_message="no")
     assert rule_ids(analyze(b)) == set()
 
 

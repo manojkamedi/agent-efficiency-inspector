@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from typing import Any
 
 from ..schema.findings import AvoidableSpan, Evidence, Finding, Remediation
-from ..schema.models import CanonicalEvent
+from ..schema.models import CanonicalEvent, EventType
 from ..scoring.confidence import ConfidenceBuilder
 from .base import COVERAGE_INSUFFICIENT, COVERAGE_NOT_APPLICABLE, Rule, RuleResult
 from .context import DetectionContext
@@ -34,7 +34,8 @@ class ToolCallCycling(Rule):
         "Group tool and retrieval calls by (tool name, argument fingerprint). Walk each group in time order "
         "and count a call as a duplicate when its outcome (result fingerprint or error signature, together "
         "with the corpus fingerprint) was already seen. Calls farther apart than a configured freshness window "
-        "start a new baseline. Flag the group when duplicates reach min_repeats - 1. Calls that are retries of "
+        "start a new baseline. Flag the group when duplicates reach min_repeats - 1; repeated failures count only "
+        "from min_failed_repeats identical failures, because one more try after an error is ordinary. Calls that are retries of "
         "one operation (shared operation_id) belong to AEI-001 and are excluded."
     )
     required_telemetry = (
@@ -43,7 +44,8 @@ class ToolCallCycling(Rule):
         "corpus_fingerprint (optional: proves the searched content did not change)",
     )
     defaults: dict[str, Any] = {
-        "min_repeats": 3,
+        "min_repeats": 2,
+        "min_failed_repeats": 3,
         "ignore_tools": [],
         "freshness_windows": {},
         "attribute_llm_calls": True,
@@ -85,7 +87,7 @@ class ToolCallCycling(Rule):
             else:
                 without_fp[event.tool_name] += 1
         for tool_name, count in without_fp.items():
-            if count >= cfg["min_repeats"] and not any(k[0] == tool_name for k in grouped):
+            if count >= max(3, cfg["min_repeats"]) and not any(k[0] == tool_name for k in grouped):
                 members = [e for e in tools if e.tool_name == tool_name]
                 result.findings.append(
                     self.insufficient(
@@ -137,7 +139,11 @@ class ToolCallCycling(Rule):
                 seen.add(key)
                 kept.append(event)
             previous = event
-        if len(dups) < cfg["min_repeats"] - 1:
+        failures = sum(1 for d, _ in dups if d.is_failure)
+        if failures < cfg["min_failed_repeats"] - 1:
+            # One more try after a failure is ordinary, even when it fails the same way.
+            dups = [(d, p) for d, p in dups if not d.is_failure]
+        if not dups or len(dups) < cfg["min_repeats"] - 1:
             if len(all_outcomes) == len(events):
                 result.legitimate.append(
                     {
@@ -166,9 +172,15 @@ class ToolCallCycling(Rule):
 
         avoidable = [AvoidableSpan(d.span_id, 1.0, "all", "duplicate tool call with an already-seen outcome") for d in duplicates]
         if cfg["attribute_llm_calls"]:
+            duplicate_ids = {d.span_id for d in duplicates}
+            charged: set[str] = set()
             for dup, prev in dups:
                 issuer = self._issuing_llm_call(ctx, dup, prev)
-                if issuer is not None:
+                if issuer is None or issuer.span_id in charged:
+                    continue
+                # A model call that also asked for something new would have happened anyway.
+                if self._tool_calls_issued_by(ctx, issuer) <= duplicate_ids:
+                    charged.add(issuer.span_id)
                     avoidable.append(AvoidableSpan(issuer.span_id, 1.0, "all", "LLM call that re-issued a duplicate tool call"))
         outcome_kind, outcome_fp = _outcome(duplicates[0])
         evidence = [
@@ -181,14 +193,16 @@ class ToolCallCycling(Rule):
             ),
         ]
         if corpus_known:
-            evidence.append(Evidence("corpus", f"corpus fingerprint {short(events[0].corpus_fingerprint)} unchanged across calls"))
+            evidence.append(Evidence("corpus", "corpus fingerprint unchanged between each duplicate and the call it repeats"))
         if ctx.progress.has_telemetry:
             evidence.append(Evidence("progress", f"{transitions} meaningful state transition(s) between the first and last call"))
         sizes = [e.tool_result_tokens for e in events if e.tool_result_tokens]
         agent = ctx.agent_of(events[0])
+        # One repeat is worth showing, but not worth failing a build that stops on high severity.
+        severity_cfg = {"severity": "low", **cfg} if len(duplicates) == 1 else cfg
         return self.finding(
             ctx,
-            cfg,
+            severity_cfg,
             summary=f"'{tool_name}' repeated {len(duplicates)} time(s) with identical arguments and an unchanged outcome",
             confidence=conf,
             span_ids=[e.span_id for e in events],
@@ -221,6 +235,27 @@ class ToolCallCycling(Rule):
             if ctx.agent_of(c) == agent and previous.end_or_start <= c.timestamp <= duplicate.timestamp
         ]
         return candidates[-1] if candidates else None
+
+    @staticmethod
+    def _tool_calls_issued_by(ctx: DetectionContext, issuer: CanonicalEvent) -> set[str]:
+        """Tool calls of the same agent run between this model call and its next one."""
+        scope = ctx.graph.run_scope(issuer)
+        following = next(
+            (
+                c.timestamp
+                for c in ctx.llm_calls
+                if c.timestamp > issuer.timestamp and ctx.graph.run_scope(c) == scope
+            ),
+            None,
+        )
+        return {
+            e.span_id
+            for e in ctx.events
+            if (e.is_tool_like or e.event_type is EventType.DELEGATION)
+            and e.timestamp >= issuer.timestamp
+            and (following is None or e.timestamp < following)
+            and ctx.graph.run_scope(e) == scope
+        }
 
     def remediate(self, finding: Finding) -> list[Remediation]:
         tool = finding.metrics.get("tool", "the tool")

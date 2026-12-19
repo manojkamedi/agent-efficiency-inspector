@@ -15,6 +15,15 @@
         "tool010"
       ],
       "note": "four calls after the completion signal"
+    },
+    {
+      "rule_id": "AEI-003",
+      "status": "confirmed",
+      "span_ids": [
+        "tool003",
+        "tool010"
+      ],
+      "note": "the repeated search returns what the first one did"
     }
   ],
   "expected_insufficient_evidence": [],
