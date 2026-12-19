@@ -68,13 +68,20 @@ def _errors(analysis: TraceAnalysis) -> dict[str, Any]:
     """Failed spans, grouped, and whether the run's last step was a failure.
 
     A parent that only reports its child's failure is not counted. Only the error type is
-    shown: messages are fingerprinted on ingestion and not kept.
+    shown: messages are fingerprinted on ingestion and not kept. The Agents SDK adapter uses
+    the SDK's short error category as the type.
     """
     graph = analysis.graph
     events = graph.sorted_events()
     failed = [e for e in events if e.is_failure]
-    failed_ids = {e.span_id for e in failed}
-    own = [e for e in failed if not any(d.span_id in failed_ids for d in graph.descendants(e.span_id))]
+    # Walk up from each failure and stop at a span already marked, so each span is visited once.
+    above_failure: set[str] = set()
+    for event in failed:
+        parent = graph.parent(event.span_id)
+        while parent is not None and parent.span_id != event.span_id and parent.span_id not in above_failure:
+            above_failure.add(parent.span_id)
+            parent = graph.parent(parent.span_id)
+    own = [e for e in failed if e.span_id not in above_failure]
 
     def label(event: Any) -> str:
         return event.tool_name or event.agent_name or analysis.ctx.agent_of(event) or event.event_type.value

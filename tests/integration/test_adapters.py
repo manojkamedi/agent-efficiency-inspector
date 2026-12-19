@@ -239,3 +239,53 @@ def test_agents_sdk_errors_of_one_category_get_distinct_signatures(settings):
     assert [e.error_type for e in events] == ["Error running tool (non-fatal)"] * 3
     assert events[0].error_signature == events[1].error_signature != events[2].error_signature
 
+
+
+def _failed_span(i, error, **kw):
+    return {
+        "object": "trace.span", "id": f"s{i}", "trace_id": "t", "parent_id": None,
+        "started_at": f"2026-12-19T18:00:0{i}+00:00", "ended_at": f"2026-12-19T18:00:0{i}.5+00:00",
+        "span_data": {"type": "function", "name": "lookup", "input": "{}", "output": "x"}, "error": error, **kw,
+    }
+
+
+def _analyze_spans(spans, settings):
+    from agent_efficiency_inspector.adapters import OpenAIAgentsAdapter
+    from agent_efficiency_inspector.analysis import analyze_raw_events
+
+    return analyze_raw_events(list(OpenAIAgentsAdapter().to_raw_events(spans)), settings)[0]
+
+
+@pytest.mark.parametrize("prefix", ["Auth failed for", "x" * 60, "x" * 200])
+def test_agents_sdk_error_message_cannot_leak_a_secret_into_a_report(settings, prefix):
+    from agent_efficiency_inspector.reporting import render_markdown, render_text
+
+    secret = "sk-proj-abcdefghijklmnopqrstuvwxyz123456"
+    a = _analyze_spans([_failed_span(i, {"message": f"{prefix} {secret}", "data": {"k": secret}}) for i in range(3)], settings)
+    report = _report(a, settings)
+    assert report["execution_overview"]["errors"]["failed_spans"] == 3
+    for text in (json.dumps(report), render_text(report), render_markdown(report)):
+        assert "sk-proj" not in text
+
+
+def test_retries_that_alternate_between_errors_are_not_called_the_same_failure(settings):
+    errors = ["timed out", "bad argument"] * 2
+    spans = [_failed_span(i, {"message": "Error running tool (non-fatal)", "data": {"error": e}}) for i, e in enumerate(errors)]
+    (finding,) = _analyze_spans(spans, settings).actionable_findings
+    assert finding.rule_id == "AEI-003" and finding.metrics["repeated_outcome"] == "error"
+    assert "one of 2 errors already seen" in finding.summary
+    assert "2 different errors" in finding.evidence[1].detail
+    assert "same" not in " ".join([finding.summary, finding.evidence[1].detail, finding.root_cause.split("after it fails")[1]])
+    assert finding.remediation[0].title == "Bound retries of 'lookup' and fail fast"
+
+
+def test_only_the_deepest_failure_of_each_branch_is_counted(settings):
+    error = {"message": "E", "data": None}
+    spans = [
+        _failed_span(0, error),
+        _failed_span(1, None, parent_id="s0"),
+        _failed_span(2, error, parent_id="s1"),
+        _failed_span(3, error, parent_id="s0"),
+        _failed_span(4, error),
+    ]
+    assert _report(_analyze_spans(spans, settings), settings)["execution_overview"]["errors"]["failed_spans"] == 3

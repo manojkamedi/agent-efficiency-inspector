@@ -46,6 +46,8 @@ What is implemented and tested, what is partial, what is only planned. Nothing i
 | AutoGen | **Planned** | no adapter shipped |
 | TypeScript typings for the emitter | Not provided | the emitter is plain JavaScript |
 
+For the OpenAI Agents SDK, reports show a span's `error.message` as the error type when it is at most 80 characters. The SDK writes generic categories there, but a custom span can hold any text. See [privacy.md](privacy.md#when-raw-content-is-involved).
+
 The GenAI semantic conventions are still marked *Development* upstream and attribute names have moved before. The adapter accepts several spellings (for example both `gen_ai.usage.cache_creation.input_tokens` and `gen_ai.usage.cache_write.input_tokens`), but a future change upstream may need an adapter update.
 
 ## Live monitoring

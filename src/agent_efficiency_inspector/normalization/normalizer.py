@@ -31,7 +31,7 @@ from .fingerprint import (
     fingerprint,
     fingerprint_text,
 )
-from .redaction import compile_patterns, redact_value
+from .redaction import compile_patterns, redact_text, redact_value
 from .timestamps import parse_timestamp
 from .usage import normalize_usage, to_token_count
 
@@ -446,6 +446,9 @@ class Normalizer:
             message = message or _text(err.get("message"))
         elif isinstance(err, str) and err.strip():
             message = message or err.strip()
+        if error_type:
+            # Reports show the type, and some exporters put free text in it.
+            error_type = redact_text(error_type, self._redact)
         event.error_type = error_type
         event.error_signature = _text(raw.get("error_signature")) or make_error_signature(
             error_type, message, self.config.salt

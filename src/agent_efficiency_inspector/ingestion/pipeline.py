@@ -54,10 +54,10 @@ class EventPipeline:
     ) -> CanonicalEvent | None:
         """Return one normalized event, or None (and a quality note) if it is unusable."""
         if self._validator is not None:
-            errors = self._validator.errors(raw)
-            if errors:
+            problem = self._validator.problem(raw)
+            if problem is not None:
                 quality.invalid_events += 1
-                quality.note(f"schema violation, event skipped: {errors[0]}")
+                quality.note(f"schema violation, event skipped: {problem}")
                 return None
         try:
             result = self.normalizer.normalize(raw, source=source, seq=seq)
