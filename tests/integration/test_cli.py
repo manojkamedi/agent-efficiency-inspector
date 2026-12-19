@@ -24,6 +24,18 @@ def test_analyze_text_is_the_default_and_succeeds(capsys, project_root, pricing_
     assert code == 0 and "AEI-006" in out and "USD 0.192756" in out and "no LLM used" in out
 
 
+@pytest.mark.parametrize("fmt", ["text", "markdown", "github"])
+def test_names_in_a_trace_cannot_drive_the_terminal_or_forge_ci_commands(capsys, tmp_path, fmt):
+    name = "x\x1b[2J\x9b1m\r\n::error::FORGED"
+    event = {"trace_id": "t", "event_type": "tool_call", "tool_name": name, "agent_name": name, "tool_arguments": {}, "tool_result": "same"}
+    path = tmp_path / "t.json"
+    path.write_text(json.dumps([{**event, "span_id": f"s{i}", "timestamp": f"2026-01-15T10:00:0{i}Z"} for i in range(6)]), encoding="utf-8")
+    code, out, _ = run(capsys, "analyze", path, "--format", fmt)
+    assert code == 0 and "FORGED" in out
+    assert not any(ord(c) < 32 and c != "\n" or 127 <= ord(c) < 160 for c in out)
+    assert not any(line.startswith("::error::") for line in out.splitlines())
+
+
 def test_analyze_json_validates_and_matches_known_totals(capsys, project_root, pricing_path):
     code, out, _ = run(capsys, "analyze", project_root / PRIMARY, "--format", "json", "--pricing", pricing_path)
     report = json.loads(out)

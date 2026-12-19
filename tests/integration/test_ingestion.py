@@ -11,6 +11,7 @@ from agent_efficiency_inspector.ingestion import (
     ingest_file,
     ingest_path,
 )
+from agent_efficiency_inspector.normalization import DataQuality
 from agent_efficiency_inspector.testing import TraceBuilder
 
 
@@ -97,6 +98,29 @@ def test_extreme_values_skip_the_event_not_the_file(tmp_path):
     assert len(bundle.events) == len(b.events)
     assert bundle.quality.invalid_events == 3
     assert not any("PRIVATE" in note for note in bundle.quality.notes)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"trace_id": "\ud800"},
+        {"span_id": "\ud800"},
+        {"agent_name": "a\ud800"},
+        {"task_state": "\ud800"},
+        {"document_ids": ["\ud800"]},
+        {"consumed_fingerprints": ["\ud800"]},
+        {"prompt_segments": [{"kind": "user", "fingerprint": "\ud800"}]},
+        {"attributes": {"k": "\ud800"}},
+        {"attributes": {"\ud800": "v"}},
+    ],
+)
+def test_invalid_unicode_in_retained_strings_skips_the_event(bad):
+    event = {"trace_id": "t", "span_id": "s", "event_type": "llm_call", "timestamp": "2026-01-15T10:00:00Z"}
+    quality = DataQuality()
+    assert EventPipeline().process_one({**event, **bad}, quality, source=None, seq=0) is None
+    assert quality.invalid_events == 1
+    "".join(quality.notes).encode("utf-8")
+    assert EventPipeline().process_one({**event, "agent_name": "Zoë 🤖"}, quality, source=None, seq=0).agent_name == "Zoë 🤖"
 
 
 def test_naive_timestamps_are_assumed_utc_and_noted(tmp_path):

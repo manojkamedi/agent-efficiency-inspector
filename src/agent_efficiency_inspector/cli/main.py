@@ -261,7 +261,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
                 if errors:
                     invalid += 1
                     if invalid <= 3:
-                        print(f"{file_path}: span {raw.get('span_id', '?')}: {errors[0]}")
+                        print(f"{file_path}: span {raw.get('span_id', '?')!r}: {errors[0]}")
             total += count
             bad += invalid
             print(f"{file_path}: {adapter.name}, {count} event(s), {invalid} invalid")
