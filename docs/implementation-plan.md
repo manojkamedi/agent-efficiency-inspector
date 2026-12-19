@@ -11,9 +11,9 @@ Status as of 2026-11-09 for version 0.1.0. Each phase lists what was built and h
 | 5. Developer experience | CLI, dashboard, JSON, Markdown and HTML exports, SKILL.md, CI workflow | Done. CI passes on Ubuntu and Windows with Python 3.10 to 3.12 |
 | 6. Validation and release | Tests, benchmarks, interoperability checks, limitations, docs | Done within the limits stated in [limitations](limitations.md). Framework interoperability is verified on fixtures only |
 
-## Decisions made without asking
+## Design decisions
 
-- **Dependencies:** `jsonschema` and `PyYAML` only. The spec asks for JSON Schema validation and a YAML pricing format; both justify a small dependency. Everything else is standard library, including the HTTP receiver.
+- **Dependencies:** `jsonschema` and `PyYAML` only. JSON Schema validation and a YAML pricing format each justify a small dependency. Everything else is standard library, including the HTTP receiver.
 - **Dataclasses, not pydantic.** Fewer dependencies, enough validation given the JSON Schema.
 - **OTLP/JSON only.** Protobuf needs the OpenTelemetry proto package. Not worth a dependency for the MVP, and exporters can be switched to `http/json` by environment variable.
 - **Conservative avoidable estimates** over larger, less defensible ones.

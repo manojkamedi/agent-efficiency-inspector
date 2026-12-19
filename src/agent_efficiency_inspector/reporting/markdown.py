@@ -1,4 +1,4 @@
-"""Markdown developer report. Sections follow the report contract in the project spec."""
+"""Markdown developer report."""
 
 from __future__ import annotations
 

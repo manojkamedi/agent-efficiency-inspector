@@ -1,0 +1,25 @@
+name: Bug
+description: A crash, a wrong number, or something that does not match the docs.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Issues are public.** Remove prompts, secrets and customer data. For a security problem, use the Security tab instead (Report a vulnerability)."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Command and smallest input that shows it
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version, Python version and OS
+    validations:
+      required: true

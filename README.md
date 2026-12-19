@@ -1,5 +1,7 @@
 # Agent Efficiency Inspector
 
+[![ci](https://github.com/manojkamedi/agent-efficiency-inspector/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/manojkamedi/agent-efficiency-inspector/actions/workflows/ci.yml)
+
 Find out where your AI agents waste tokens, and prove it from the trace.
 
 The inspector reads execution traces from agents (any framework that can export spans or events) and reports retries that change nothing, tools called again for the same answer, work delegated twice, context carried forward that the model already has, and the token and money cost of each. Every finding points at the exact spans, says how sure it is and why, and says how to fix it.
@@ -27,7 +29,7 @@ FINANCIAL IMPACT
   actual cost USD 0.192756  |  estimated avoidable USD 0.083236 (43%)
 ```
 
-The prices above are illustrative values from `benchmarks/pricing.yaml`. The inspector ships no real prices. See [examples/reports/](examples/reports/) for the full text, Markdown and JSON reports.
+The output above is abridged, and its prices are illustrative values from `benchmarks/pricing.yaml`. The inspector ships no real prices. See [examples/reports/](examples/reports/) for the full text, Markdown and JSON reports.
 
 ## What it detects
 
@@ -51,9 +53,19 @@ The goal is not fewer LLM calls. The goal is no *unnecessary* ones. A retry that
 ## Install
 
 ```bash
-pip install .            # from a clone
+pip install git+https://github.com/manojkamedi/agent-efficiency-inspector
 agent-efficiency-inspector --version
 ```
+
+Or, to get the examples used below as well:
+
+```bash
+git clone https://github.com/manojkamedi/agent-efficiency-inspector
+cd agent-efficiency-inspector
+pip install .
+```
+
+The package is not on PyPI. This is an alpha release: rules, thresholds and the report format may still change.
 
 Declares Python 3.10 or newer; the test suite has been run on 3.10 to 3.14. Runtime dependencies are `jsonschema` and `PyYAML`. Everything else is the standard library.
 

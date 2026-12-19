@@ -15,7 +15,7 @@ What is implemented and tested, what is partial, what is only planned. Nothing i
 | Provisional vs confirmed findings | Implemented | Same rule offline and live |
 | Insufficient-evidence results and rule coverage | Implemented | |
 | Pricing catalog, history, cached and cache-write rates | Implemented | Illustrative rates only ship with the project |
-| Semantic or content-aware similarity | **Not implemented** | Optional in the brief; deliberately out of the MVP |
+| Semantic or content-aware similarity | **Not implemented** | Deliberately left out of the first release |
 | Cross-trace duplicate detection (the same work repeated in different runs) | **Not implemented** | Analysis is per trace |
 | Detection of waste that needs knowledge of external side effects | **Not possible** from telemetry | See each rule's false-positive notes |
 

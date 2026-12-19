@@ -20,6 +20,6 @@ This applies in the repository, its issues and pull requests, and any space wher
 
 ## Enforcement
 
-Maintainers may edit or remove comments, close or lock threads, and remove contributors who break these expectations. To report a problem, contact a maintainer privately through the repository's security or contact channel. Reports are handled in confidence, and retaliation against anyone who reports in good faith is not tolerated.
+Maintainers may edit or remove comments, close or lock threads, and remove contributors who break these expectations. To report a problem, contact the maintainer privately through the repository's Security tab (Report a vulnerability), which is not public. Reports are handled in confidence, and retaliation against anyone who reports in good faith is not tolerated.
 
 This statement is written in our own words. It follows the spirit of the Contributor Covenant (https://www.contributor-covenant.org).
