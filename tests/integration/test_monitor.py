@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+import http.client
 import json
 import threading
 import urllib.error
@@ -18,6 +19,7 @@ from agent_efficiency_inspector.monitoring import (
     parse_endpoint,
     replay,
 )
+from agent_efficiency_inspector.monitoring import server as server_module
 from agent_efficiency_inspector.monitoring.alerts import JsonlSink
 from agent_efficiency_inspector.testing import TraceBuilder
 from benchmarks.scenarios import basic, research
@@ -205,6 +207,69 @@ def test_server_reports_partial_success_for_invalid_spans(receiver):
 def test_server_refuses_non_loopback_without_opt_in(settings):
     with pytest.raises(ValueError, match="non-loopback"):
         OtlpReceiver(LiveMonitor(settings), "0.0.0.0", 0)
+
+
+@pytest.mark.parametrize("origin", ["https://evil.example", "null", "http://localhost:3000"])
+def test_server_refuses_requests_from_web_pages(receiver, origin):
+    status, _ = post(receiver, "/v1/traces", b"{}", {"Content-Type": "text/plain", "Origin": origin})
+    assert status == 403
+
+
+def send(server, method, path, headers, body=None):
+    connection = http.client.HTTPConnection(*server.address, timeout=5)
+    try:
+        connection.request(method, path, body, headers)
+        response = connection.getresponse()
+        return response.status, json.loads(response.read())
+    finally:
+        connection.close()
+
+
+def test_server_refuses_foreign_host_names_to_stop_dns_rebinding(receiver):
+    for host in ("evil.example", "evil.example:4318", "localhost.evil.example", "[bad"):
+        assert send(receiver, "GET", "/api/traces", {"Host": host})[0] == 403
+        assert send(receiver, "POST", "/v1/traces", {"Host": host}, b"{}")[0] == 403
+    for host in ("localhost", "LOCALHOST:4318", "127.0.0.1:4318", "[::1]:4318"):
+        assert send(receiver, "GET", "/api/traces", {"Host": host})[0] == 200
+
+
+def test_allow_remote_accepts_other_host_names_but_not_web_pages(settings):
+    server = OtlpReceiver(LiveMonitor(settings), "127.0.0.1", 0, allow_remote=True)
+    server.start()
+    try:
+        assert send(server, "POST", "/v1/traces", {"Host": "collector.internal"}, b"{}")[0] == 200
+        assert send(server, "POST", "/v1/traces", {"Host": "collector.internal", "Origin": "https://evil.example"}, b"{}")[0] == 403
+    finally:
+        server.stop()
+
+
+def test_server_limits_the_decompressed_size(receiver, monkeypatch):
+    monkeypatch.setattr(server_module, "MAX_BODY_BYTES", 10_000)
+    headers = {"Content-Type": "application/json", "Content-Encoding": "gzip"}
+    assert post(receiver, "/v1/traces", gzip.compress(b"{}" + b" " * 9_998), headers)[0] == 200
+    assert post(receiver, "/v1/traces", gzip.compress(b"{}" + b" " * 9_999), headers)[0] == 413
+    two_members = gzip.compress(b"{}" + b" " * 6_000) + gzip.compress(b" " * 6_000)
+    assert post(receiver, "/v1/traces", two_members, headers)[0] == 413
+    assert post(receiver, "/v1/traces", gzip.compress(b"{") + gzip.compress(b"}"), headers)[0] == 200
+
+
+def test_server_answers_malformed_bodies_with_400(receiver):
+    gz = {"Content-Type": "application/json", "Content-Encoding": "gzip"}
+    packed = gzip.compress(b"{}" * 100)
+    assert post(receiver, "/v1/traces", packed[:-10], gz)[0] == 400  # truncated
+    assert post(receiver, "/v1/traces", packed[:10] + b"\xff" * 20, gz)[0] == 400  # corrupt
+    assert post(receiver, "/v1/traces", b"not gzip", gz)[0] == 400
+    assert post(receiver, "/v1/traces", b"[" * 200_000)[0] == 400  # nested too deeply
+    for doc in ({"resourceSpans": 5}, {"resourceSpans": [1]}, {"resourceSpans": [{"scopeSpans": [{"spans": ["x"]}]}]}):
+        assert post(receiver, "/v1/traces", json.dumps(doc).encode())[0] == 400
+    assert post(receiver, "/v1/traces", b"{}")[0] == 200  # still serving
+
+
+def test_server_validates_body_framing(receiver):
+    assert send(receiver, "POST", "/v1/traces", {"Content-Length": "abc"})[0] == 400
+    assert send(receiver, "POST", "/v1/traces", {"Content-Length": "-1"})[0] == 400
+    assert send(receiver, "POST", "/v1/traces", {"Content-Length": "9" * 5_000})[0] == 413
+    assert send(receiver, "POST", "/v1/traces", {"Transfer-Encoding": "chunked"}, b"0\r\n\r\n")[0] == 411
 
 
 def test_concurrent_posts_are_safe(receiver):
