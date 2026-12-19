@@ -170,7 +170,7 @@ tests/          unit, integration, regression, performance
 
 ```bash
 pip install -e ".[dev]"                # or: pip install -r requirements/dev.lock.txt for the exact tested versions
-python -m pytest                       # about 310 tests
+python -m pytest                       # about 330 tests
 python scripts/gen_rule_docs.py        # regenerate docs/anti-patterns from rule metadata
 python -m benchmarks.run_benchmarks --check
 ```

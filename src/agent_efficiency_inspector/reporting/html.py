@@ -6,6 +6,8 @@ import json
 from importlib import resources
 from typing import Any
 
+from .formatting import escape_json_commands
+
 
 def _template() -> str:
     return (resources.files(__package__) / "assets" / "dashboard.html").read_text(encoding="utf-8")
@@ -13,7 +15,8 @@ def _template() -> str:
 
 def _embed(data: dict[str, Any]) -> str:
     """JSON for a <script type="application/json"> block. '<' is escaped so data can never close the tag."""
-    return json.dumps(data, separators=(",", ":")).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    text = escape_json_commands(json.dumps(data, separators=(",", ":")))
+    return text.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
 def render_html(report: dict[str, Any]) -> str:
