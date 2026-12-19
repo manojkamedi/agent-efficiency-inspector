@@ -101,7 +101,7 @@ Add `--pricing rates.yaml` to get money figures. Without a pricing file you get 
 | Canonical JSON / JSONL ([format](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/trace-format.md)) | Implemented and tested |
 | OpenTelemetry OTLP/JSON, GenAI semantic conventions | Implemented, tested on fixtures modeled on the conventions |
 | OpenInference attributes (over OTLP/JSON) | Implemented, tested on fixtures modeled on the conventions |
-| OpenAI Agents SDK trace export | Implemented, tested on a fixture modeled on the documented shape |
+| OpenAI Agents SDK trace export | Implemented, tested on live captures (`generation` spans) and a modeled fixture |
 | Custom Python agents ([`sdk.py`](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/src/agent_efficiency_inspector/sdk.py)) | Implemented and tested |
 | Custom JavaScript / TypeScript agents ([emitter](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/integrations/custom/js/agent_emitter.mjs)) | Implemented and tested with Node 24 (plain JavaScript; usable from TypeScript) |
 | OTLP over protobuf | Not supported. Use `OTEL_EXPORTER_OTLP_PROTOCOL=http/json` |

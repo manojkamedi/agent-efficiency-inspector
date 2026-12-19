@@ -176,7 +176,7 @@ class ToolCallCycling(Rule):
             Evidence(
                 "outcome",
                 f"{len(duplicates)} duplicate call(s) repeated an outcome already seen "
-                f"({'same error signature ' + short(outcome_fp, 12) if outcome_kind == 'error' else 'same result fingerprint ' + short(outcome_fp) if outcome_kind == 'result' else 'outcome fingerprint unavailable'})",
+                f"({'same error: ' + (duplicates[0].error_type or short(outcome_fp, 12)) if outcome_kind == 'error' else 'same result fingerprint ' + short(outcome_fp) if outcome_kind == 'result' else 'outcome fingerprint unavailable'})",
                 [d.span_id for d in duplicates],
             ),
         ]
@@ -186,24 +186,36 @@ class ToolCallCycling(Rule):
             evidence.append(Evidence("progress", f"{transitions} meaningful state transition(s) between the first and last call"))
         sizes = [e.tool_result_tokens for e in events if e.tool_result_tokens]
         agent = ctx.agent_of(events[0])
+        all_failed = len(failed) == len(duplicates)
+        if all_failed:
+            summary = f"'{tool_name}' retried {len(duplicates)} time(s) with identical arguments and failed the same way each time"
+            root_cause = (
+                f"{agent or 'The caller'} keeps re-issuing '{tool_name}' with the same arguments after it fails, and "
+                "nothing bounds the retries or tells the model the failure will not clear, so each attempt pays for "
+                "another model call and gets the same error."
+            )
+        else:
+            summary = f"'{tool_name}' repeated {len(duplicates)} time(s) with identical arguments and an unchanged outcome"
+            root_cause = (
+                f"{agent or 'The caller'} keeps invoking '{tool_name}' with the same arguments and nothing in the task state "
+                "tells it the answer it already has is final, so each call re-does work whose result it already holds."
+            )
         return self.finding(
             ctx,
             cfg,
-            summary=f"'{tool_name}' repeated {len(duplicates)} time(s) with identical arguments and an unchanged outcome",
+            summary=summary,
             confidence=conf,
             span_ids=[e.span_id for e in events],
             attempt_count=len(events),
             evidence=evidence,
-            root_cause=(
-                f"{agent or 'The caller'} keeps invoking '{tool_name}' with the same arguments and nothing in the task state "
-                "tells it the answer it already has is final, so each call re-does work whose result it already holds."
-            ),
+            root_cause=root_cause,
             responsible=f"{agent or 'unknown agent'}: calls to {tool_name}",
             avoidable=avoidable,
             metrics={
                 "tool": tool_name,
                 "occurrences": len(events),
                 "duplicate_calls": len(duplicates),
+                "repeated_outcome": "error" if all_failed else "mixed" if failed else "result",
                 "duplicate_tool_call_ratio": round(len(duplicates) / len(events), 3),
                 "result_tokens_per_call": sizes[0] if sizes else None,
                 "freshness_window_seconds": windows.get(tool_name or ""),
@@ -225,6 +237,35 @@ class ToolCallCycling(Rule):
     def remediate(self, finding: Finding) -> list[Remediation]:
         tool = finding.metrics.get("tool", "the tool")
         dups = finding.metrics.get("duplicate_calls", 0)
+        if finding.metrics.get("repeated_outcome") == "error":
+            return [
+                Remediation(
+                    title=f"Bound retries of '{tool}' and fail fast",
+                    description=(
+                        "Do not cache the failure: it may clear later. Retry inside the tool, with backoff and a small "
+                        "limit, so a retry costs no model call. When the limit is reached, return a result that says "
+                        "the lookup is unavailable and should not be tried again in this task, so the model moves on."
+                    ),
+                    example_code=(
+                        "import time\n\n"
+                        "def with_retries(fn, *, attempts=2, backoff_s=1.0):\n"
+                        "    def run(**args):\n"
+                        "        for attempt in range(attempts):\n"
+                        "            try:\n"
+                        "                return fn(**args)\n"
+                        "            except TimeoutError as error:\n"
+                        "                last = error\n"
+                        "                time.sleep(backoff_s * 2**attempt)\n"
+                        '        return {"error": str(last), "note": "Unavailable after retries. Do not call again in this task; tell the user."}\n'
+                        "    return run\n"
+                    ),
+                    expected_impact=f"Removes {dups} repeated failing call(s) and the model calls that re-issued them.",
+                    validation_steps=[
+                        "Replay the task with the dependency down and confirm the model calls the tool once.",
+                        "Confirm a transient failure still succeeds through the in-tool retry.",
+                    ],
+                )
+            ]
         return [
             Remediation(
                 title=f"Memoize '{tool}' results within a task",

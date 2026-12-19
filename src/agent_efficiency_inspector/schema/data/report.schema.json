@@ -68,6 +68,16 @@
             "tool_calls": { "type": "integer", "minimum": 0 },
             "spans": { "type": "integer", "minimum": 0 },
             "trace_complete": { "type": "boolean" },
+            "errors": {
+              "type": "object",
+              "description": "Failed spans, not counting a parent that only reports its child's failure.",
+              "required": ["failed_spans", "groups", "ended_on_error"],
+              "properties": {
+                "failed_spans": { "type": "integer", "minimum": 0 },
+                "groups": { "type": "array", "items": { "type": "object" } },
+                "ended_on_error": { "type": ["object", "null"] }
+              }
+            },
             "completeness": { "type": "object" },
             "mode": { "enum": ["final", "live-provisional"] }
           }

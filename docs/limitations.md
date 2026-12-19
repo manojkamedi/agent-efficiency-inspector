@@ -36,7 +36,7 @@ What is implemented and tested, what is partial, what is only planned. Nothing i
 | Canonical JSON / JSONL | Implemented | tests |
 | OTLP/JSON with OpenTelemetry GenAI conventions | Implemented | a fixture modeled on the published conventions, not a live exporter |
 | OpenInference attributes over OTLP/JSON | Implemented | a fixture modeled on the published conventions |
-| OpenAI Agents SDK trace export | Implemented | a fixture modeled on the documented span and trace shapes. The inner field names (`span_data.usage`, `from_agent`, `to_agent`, `input`, `output`) come from the SDK's public classes and were not confirmed against a live run |
+| OpenAI Agents SDK trace export | Implemented | three live captures (openai-agents 0.28.0, a Claude model through LiteLLM, `generation` spans) in `tests/fixtures/openai_agents_live`, plus a fixture modeled on the documented shapes. `response` spans (OpenAI's Responses API) were not captured live |
 | Python SDK emitter | Implemented | tests |
 | JavaScript emitter | Implemented | tests that run Node and check fingerprint parity with Python for ASCII input |
 | OTLP over protobuf | **Not supported** | requests get HTTP 415 with instructions |
