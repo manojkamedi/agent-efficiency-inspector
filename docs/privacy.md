@@ -20,7 +20,7 @@ If you export OpenTelemetry content attributes (`gen_ai.input.messages`, `gen_ai
 
 ## Secret redaction
 
-`normalization/redaction.py` removes API keys, bearer tokens, JWTs, cloud keys, private keys and `password=`-style assignments from any string that might be retained (error messages before hashing, error types, attribute values). Add patterns under `normalization.redact_patterns`. Redaction is a second line of defense, not a license to put secrets in traces.
+`normalization/redaction.py` removes common API key formats, bearer and basic credentials, JWTs, cloud keys, private keys, passwords in connection strings, and assignments such as `password=...`, `OPENAI_API_KEY: ...` or `"client_secret": "..."` from any string that might be retained (error messages before hashing, error types, attribute values). Add patterns under `normalization.redact_patterns`. Redaction is a second line of defense, not a license to put secrets in traces.
 
 ## Fingerprints are not encryption
 

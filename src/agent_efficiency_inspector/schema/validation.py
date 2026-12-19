@@ -175,6 +175,10 @@ class EventValidator:
             return []
         return self._full.errors(dict(raw))
 
+    def problem(self, raw: Mapping[str, Any]) -> str | None:
+        """The first error without the offending value, which may be raw content. Safe to report."""
+        return None if self.quick_check(raw) else self._full.problem(dict(raw))
+
     def full_errors(self, raw: Mapping[str, Any]) -> list[str]:
         return self._full.errors(dict(raw))
 
@@ -194,6 +198,19 @@ class SchemaValidator:
             location = "/".join(str(p) for p in err.path) or "<root>"
             out.append(f"{location}: {err.message}")
         return out
+
+    def problem(self, instance: Mapping[str, Any] | list[Any]) -> str | None:
+        """Where the first error is and which rule it breaks, without quoting the instance."""
+        err = min(self._validator.iter_errors(instance), key=lambda e: list(map(str, e.path)), default=None)
+        if err is None:
+            return None
+        location = "/".join(str(p) for p in err.path) or "<root>"
+        if err.validator == "required" and isinstance(err.instance, Mapping):
+            return f"{location}: missing {', '.join(k for k in err.validator_value if k not in err.instance)}"
+        if err.validator == "type":
+            allowed = err.validator_value if isinstance(err.validator_value, list) else [err.validator_value]
+            return f"{location}: expected {' or '.join(allowed)}"
+        return f"{location}: value not allowed by '{err.validator}'"
 
     def is_valid(self, instance: Mapping[str, Any] | list[Any]) -> bool:
         return self._validator.is_valid(instance)

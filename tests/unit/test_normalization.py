@@ -142,6 +142,58 @@ def test_redaction_removes_secrets():
     assert "[REDACTED]" in cleaned
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "login failed password=hunter22",
+        'login failed password="hunter22 x"',
+        "login failed password='hunter22'",
+        '{"password": "hunter22", "user": "bob"}',
+        r'{\"client_secret\": \"hunter22\"}',
+        "OPENAI_API_KEY=hunter22",
+        "AWS_SECRET_ACCESS_KEY: hunter22",
+        "accessToken=hunter22",
+        "cannot connect to postgres://bob:hunter22@db.internal/app",
+        "redis://:hunter22@cache:6379",
+        "Authorization: Basic Ym9iOmh1bnRlcjIyaHVudGVyMjI=",
+        "bad key AIzaSyAhunter22567890abcdefghijklmnopqr",
+        "bad key sk_live_hunter22abcdefghijkl",
+        "bad key github_pat_11ABCDEFG0hunter22_abcdefghijkl",
+    ],
+)
+def test_redaction_covers_common_ways_to_write_a_secret(text):
+    cleaned = redact_text(text)
+    assert "hunter22" not in cleaned and "Ym9i" not in cleaned and "[REDACTED]" in cleaned
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["max_tokens=4096 exceeded", "Unexpected token < in JSON", "http://localhost:8080/a@b", "Tool not found", "secretary: Robert"],
+)
+def test_redaction_leaves_ordinary_errors_alone(text):
+    assert redact_text(text) == text
+
+
+def test_redaction_is_linear_on_hostile_text():
+    import time
+
+    start = time.perf_counter()
+    for text in ("a" * 200_000, "token" * 40_000, "password=\"" * 20_000, "://a:" * 40_000, "basic " * 40_000, "token " * 40_000):
+        redact_text(text)
+    assert time.perf_counter() - start < 5
+
+
+def test_skipped_event_note_does_not_quote_the_value():
+    from agent_efficiency_inspector.ingestion.pipeline import EventPipeline
+    from agent_efficiency_inspector.normalization import DataQuality
+
+    for field, value in {"documents": "raw hunter22", "error": ["hunter22"], "event_type": {"a": "hunter22"}, "prompt_segments": [{"kind": "hunter22"}]}.items():
+        raw = {"trace_id": "t", "span_id": "s", "event_type": "tool_call", "timestamp": "2026-01-01T00:00:00Z", field: value}
+        quality = DataQuality()
+        assert EventPipeline().process_one(raw, quality, source=None, seq=0) is None
+        assert quality.notes[0].startswith(f"schema violation, event skipped: {field}") and "hunter22" not in quality.notes[0]
+
+
 # ---- normalizer ------------------------------------------------------------------------------------
 def base_event(**extra):
     return {"trace_id": "t1", "span_id": "s1", "event_type": "llm_call", "timestamp": "2026-01-15T10:00:00Z", **extra}
@@ -221,3 +273,13 @@ def test_unknown_fields_and_bad_values_are_noted_not_fatal():
 def test_attributes_keep_only_redacted_scalars():
     event = Normalizer().normalize(base_event(attributes={"note": "token=supersecretvalue1", "nested": {"a": 1}, "n": 3})).event
     assert event.attributes == {"note": "[REDACTED]", "n": 3}
+
+
+def test_custom_redact_patterns_apply_to_error_types_and_the_signature():
+    from agent_efficiency_inspector.normalization import Normalizer, NormalizerConfig
+
+    normalizer = Normalizer(NormalizerConfig.from_mapping({"redact_patterns": [r"ACME-\d+"]}))
+    raw = {"trace_id": "t", "span_id": "s", "event_type": "tool_call", "timestamp": "2026-01-01T00:00:00Z"}
+    for fields in ({"error_type": "Denied ACME-123"}, {"error": {"type": "Denied ACME-123", "message": "m"}}):
+        event = normalizer.normalize({**raw, **fields}).event
+        assert event.error_type == "Denied [REDACTED]" and "ACME" not in (event.error_signature or "")
