@@ -32,7 +32,7 @@ This skill drives a Python tool, `agent-efficiency-inspector`. **The tool is the
 ## Install
 
 ```bash
-pip install git+https://github.com/manojkamedi/agent-efficiency-inspector
+pip install agent-efficiency-inspector
 pip install .                                         # from a clone of the repository
 agent-efficiency-inspector --version
 ```
