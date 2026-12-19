@@ -4,7 +4,8 @@ The library logs through the standard ``logging`` module under the
 ``agent_efficiency_inspector`` namespace and adds nothing to the root logger, so applications
 that embed it keep control. The CLI calls :func:`configure_logging` (``--log-level``, ``--log-format``).
 Structured fields travel in ``extra={"fields": {...}}`` and are emitted as JSON keys by the JSON
-formatter. Log records never contain trace content: ids, counts and rule names only.
+formatter. Log records never contain prompts, arguments or results: ids, counts and rule names only.
+Ids come from the trace, so the JSON formatter escapes them for CI logs.
 """
 
 from __future__ import annotations
@@ -33,7 +34,9 @@ class JsonFormatter(logging.Formatter):
             payload.update(fields)
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
-        return json.dumps(payload, default=str)
+        # A GitHub Actions runner reads "##[command]" anywhere in a line, on stderr too. The escape
+        # parses back to "[". Inlined because importing the reporting package here would be circular.
+        return json.dumps(payload, default=str).replace("##[", "##\\u005b")
 
 
 def configure_logging(level: str = "WARNING", fmt: str = "text", stream: TextIO | None = None) -> logging.Logger:

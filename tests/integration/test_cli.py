@@ -36,6 +36,55 @@ def test_names_in_a_trace_cannot_drive_the_terminal_or_forge_ci_commands(capsys,
     assert not any(line.startswith("::error::") for line in out.splitlines())
 
 
+def test_a_wrapped_name_after_a_unicode_space_cannot_forge_a_ci_command(capsys, tmp_path):
+    # 70 characters of padding make the text report wrap just before the no-break space.
+    name = "a" * 70 + " \u00a0::error::FORGED"
+    event = {"trace_id": "t", "event_type": "tool_call", "tool_name": name, "agent_name": name, "tool_arguments": {}, "tool_result": "same"}
+    path = tmp_path / "t.json"
+    path.write_text(json.dumps([{**event, "span_id": f"s{i}", "timestamp": f"2026-01-15T10:00:0{i}Z"} for i in range(6)]), encoding="utf-8")
+    code, out, _ = run(capsys, "analyze", path)
+    assert code == 0 and "FORGED" in out
+    assert not any(line.lstrip().startswith("::") for line in out.split("\n"))
+
+
+def test_bracket_ci_commands_are_broken_in_every_output(capsys, tmp_path):
+    name = "##[error]FORGED"
+    event = {"trace_id": name, "event_type": "tool_call", "tool_name": name, "agent_name": name, "tool_arguments": {}, "tool_result": "same"}
+    path = tmp_path / "t.json"
+    path.write_text(json.dumps([{**event, "span_id": f"s{i}", "timestamp": f"2026-01-15T10:00:0{i}Z"} for i in range(6)]), encoding="utf-8")
+    invalid = tmp_path / "invalid.json"
+    invalid.write_text(json.dumps([{**event, "span_id": name, "event_type": 5}]), encoding="utf-8")
+    commands = [["analyze", path, "--format", fmt] for fmt in ("text", "markdown", "json", "sarif", "html")]
+    commands += [["monitor", "--replay", path], ["validate", invalid]]
+    for command in commands:
+        _, out, _ = run(capsys, *command)
+        assert "FORGED" in out, command
+        assert "##[" not in out, command
+
+
+def test_bracket_ci_commands_are_broken_in_json_logs_and_monitor_files(capsys, tmp_path):
+    name = "##[error]FORGED"
+    event = {"trace_id": name, "event_type": "tool_call", "tool_name": name, "agent_name": name, "tool_arguments": {}, "tool_result": "same"}
+    path, alerts, reports = tmp_path / "t.json", tmp_path / "alerts.jsonl", tmp_path / "reports"
+    path.write_text(json.dumps([{**event, "span_id": f"s{i}", "timestamp": f"2026-01-15T10:00:0{i}Z"} for i in range(6)]), encoding="utf-8")
+    code, _, err = run(capsys, "--log-level", "info", "--log-format", "json", "monitor", "--replay", path, "--alerts-jsonl", alerts, "--report-dir", reports)
+    assert code == 0
+    logs = [json.loads(line) for line in err.splitlines() if line.startswith("{")]
+    assert name in {record.get("trace_id") for record in logs}  # the data itself is unchanged
+    (report,) = reports.iterdir()
+    for text in (err, alerts.read_text(encoding="utf-8"), report.read_text(encoding="utf-8")):
+        assert "FORGED" in text and "##[" not in text
+
+
+def test_the_eviction_warning_cannot_forge_a_ci_command_at_the_default_log_level(capsys, tmp_path):
+    config, path = tmp_path / "c.yaml", tmp_path / "t.json"
+    config.write_text("monitor:\n  max_traces: 1\n", encoding="utf-8")
+    event = {"span_id": "s", "event_type": "llm_call"}
+    path.write_text(json.dumps([{**event, "trace_id": f"##[error]FORGED{i}", "timestamp": f"2026-01-15T10:00:0{i}Z"} for i in range(3)]), encoding="utf-8")
+    code, _, err = run(capsys, "--log-format", "json", "monitor", "--replay", path, "--config", config)
+    assert code == 0 and "trace evicted" in err and "FORGED" in err and "##[" not in err
+
+
 def test_analyze_json_validates_and_matches_known_totals(capsys, project_root, pricing_path):
     code, out, _ = run(capsys, "analyze", project_root / PRIMARY, "--format", "json", "--pricing", pricing_path)
     report = json.loads(out)

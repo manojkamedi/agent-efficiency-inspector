@@ -30,6 +30,8 @@ from ..reporting import (
     build_batch_report,
     build_report,
     compare_runs,
+    json_text,
+    neutralize_ci_commands,
     render_batch_markdown,
     render_batch_text,
     render_compare_markdown,
@@ -116,7 +118,7 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     envelope: dict[str, Any] = reports[0] if len(reports) == 1 else build_batch_report(reports, generated_at=when)
     fmt = args.format
     if fmt == "json":
-        text = json.dumps(envelope, indent=2)
+        text = json_text(envelope)
     elif fmt == "text":
         text = render_text(reports[0], verbose=args.verbose) if len(reports) == 1 else render_batch_text(envelope, verbose=args.verbose)
     elif fmt == "markdown":
@@ -124,7 +126,7 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     elif fmt == "html":
         text = render_html(reports[0]) if len(reports) == 1 else render_dashboard(reports)
     elif fmt == "sarif":
-        text = json.dumps(render_sarif(reports, __version__), indent=2)
+        text = json_text(render_sarif(reports, __version__))
     else:
         text = render_github_annotations(reports)
 
@@ -148,13 +150,13 @@ def _write_per_trace(reports: list[dict[str, Any]], directory: Path, fmt: str, s
     for report in reports:
         name = "".join(c if c.isalnum() or c in "-_." else "_" for c in report["execution_overview"]["trace_id"])
         if fmt == "json":
-            body = json.dumps(report, indent=2)
+            body = json_text(report)
         elif fmt == "markdown":
             body = render_markdown(report)
         elif fmt == "html":
             body = render_html(report)
         elif fmt == "sarif":
-            body = json.dumps(render_sarif([report], __version__), indent=2)
+            body = json_text(render_sarif([report], __version__))
         elif fmt == "github":
             body = render_github_annotations([report])
         else:
@@ -169,7 +171,7 @@ def cmd_compare(args: argparse.Namespace) -> int:
     optimized, _ = _collect([args.optimized], settings, args)
     result = compare_runs(baseline, optimized)
     if args.format == "json":
-        text = json.dumps(result, indent=2)
+        text = json_text(result)
     elif args.format == "markdown":
         text = render_compare_markdown(result)
     else:
@@ -261,7 +263,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
                 if errors:
                     invalid += 1
                     if invalid <= 3:
-                        print(f"{file_path}: span {raw.get('span_id', '?')!r}: {errors[0]}")
+                        print(neutralize_ci_commands(f"{file_path}: span {raw.get('span_id', '?')!r}: {errors[0]}"))
             total += count
             bad += invalid
             print(f"{file_path}: {adapter.name}, {count} event(s), {invalid} invalid")
@@ -335,7 +337,7 @@ def _finish_monitor(monitor: LiveMonitor, settings: Settings, report_dir: Path |
         report_dir.mkdir(parents=True, exist_ok=True)
         for report in reports:
             name = "".join(c if c.isalnum() or c in "-_." else "_" for c in report["execution_overview"]["trace_id"])
-            (report_dir / f"{name}.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
+            (report_dir / f"{name}.json").write_text(json_text(report) + "\n", encoding="utf-8", newline="\n")
         print(f"wrote {len(reports)} report(s) to {report_dir}", file=sys.stderr)
 
 

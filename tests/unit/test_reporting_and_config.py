@@ -28,7 +28,7 @@ from agent_efficiency_inspector.reporting import (
     render_sarif,
     render_text,
 )
-from agent_efficiency_inspector.reporting.formatting import join_lines
+from agent_efficiency_inspector.reporting.formatting import join_lines, json_text
 from agent_efficiency_inspector.schema import SchemaValidator
 from agent_efficiency_inspector.testing import TraceBuilder
 from benchmarks.scenarios import all_scenarios, research
@@ -235,3 +235,24 @@ def test_a_fingerprint_salt_changes_every_fingerprint(tmp_path):
 def test_join_lines_breaks_ci_commands_but_keeps_other_text():
     joined = join_lines(["::error::a", "   ::add-mask::b", "x ##[error]c", "std::vector and # [d]"])
     assert joined == ": :error::a\n   : :add-mask::b\nx ## [error]c\nstd::vector and # [d]"
+
+
+@pytest.mark.parametrize("space", ["\u00a0", "\u1680", "\u2003", "\u202f", "\u3000", " \u00a0\t"])
+def test_join_lines_breaks_ci_commands_after_any_unicode_space(space):
+    # The runner calls TrimStart(), which removes every Unicode space, before it looks for "::".
+    assert join_lines(["a", f"{space}::error::b"]) == f"a\n{space}: :error::b"
+
+
+def test_json_text_breaks_ci_commands_without_changing_the_data():
+    data = {"##[error]k": ["##[error]v", "\\##[x]", "::error::"]}
+    assert "##[" not in json_text(data) and json.loads(json_text(data)) == data
+
+
+def test_github_annotation_escapes_the_file_path():
+    report = {
+        "source": {"path": "C:\\a,b\n::error::x%.json"},
+        "findings": [{"status": "confirmed", "severity": "high", "rule_id": "AEI-003", "name": "n", "summary": "s", "confidence": 1.0, "span_ids": ["a"]}],
+    }
+    line = render_github_annotations([report])
+    assert line.startswith("::error title=AEI-003 n (high),file=C%3A\\a%2Cb%0A%3A%3Aerror%3A%3Ax%25.json::s ")
+    assert "\n" not in line

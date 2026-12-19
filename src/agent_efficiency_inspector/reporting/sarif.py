@@ -74,6 +74,13 @@ def render_sarif(reports: list[dict[str, Any]], tool_version: str) -> dict[str, 
     }
 
 
+def _property(value: str) -> str:
+    """Escape a workflow command property. An unescaped ``,`` or ``:`` would end the value early."""
+    for char, code in (("%", "%25"), ("\r", "%0D"), ("\n", "%0A"), (":", "%3A"), (",", "%2C")):
+        value = value.replace(char, code)
+    return value
+
+
 def render_github_annotations(reports: list[dict[str, Any]]) -> str:
     """GitHub Actions workflow commands, one per actionable finding."""
     lines: list[str] = []
@@ -85,6 +92,6 @@ def render_github_annotations(reports: list[dict[str, Any]]) -> str:
             level = _GITHUB_LEVEL[f["severity"]]
             title = f"{f['rule_id']} {f['name']} ({f['severity']})"
             message = f"{f['summary']} Confidence {f['confidence']:.2f}, {f['status']}. Spans: {', '.join(f['span_ids'][:5])}"
-            props = f"title={title}" + (f",file={path}" if path else "")
+            props = f"title={_property(title)}" + (f",file={_property(path)}" if path else "")
             lines.append(f"::{level} {props}::{message.replace('%', '%25').replace(chr(10), '%0A')}")
     return "\n".join(lines)
