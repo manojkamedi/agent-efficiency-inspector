@@ -3,7 +3,8 @@
 One canonical event model, one detection engine, two ways to feed it.
 
 ```text
-  trace files (JSON, JSONL, OTLP/JSON, OpenAI Agents export)        live OTLP/HTTP (JSON) spans
+  trace files (JSON, JSONL, OTLP/JSON, OpenAI Agents export,        live OTLP/HTTP (JSON) spans
+               Claude Code sessions)                                            |
                      |                                                          |
                      v                                                          v
              adapters/  (format -> canonical-shaped dicts)  <-----------  monitoring/server.py

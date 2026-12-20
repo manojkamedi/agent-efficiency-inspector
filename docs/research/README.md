@@ -1,6 +1,6 @@
 # Research notes
 
-Researched on **2026-11-09** from official documentation where reachable. This page lists what was read, what each source established, what the project reuses, and what it had to define itself. It also lists what could **not** be verified, so nobody mistakes a gap for a finding.
+Researched on **2026-11-09** from official documentation where reachable. This page lists what was read, what each source established, what the project reuses, and what it had to define itself. It also lists what could **not** be verified, so nobody mistakes a gap for a finding. It is a record of that date; [limitations](../limitations.md) has the current status.
 
 Method note: pages were fetched through a tool that summarizes the page with a small model. Claims below are marked **verified** only when that summary quoted the fact from the page. Quoted numbers (such as pricing multipliers) are not used anywhere in the code.
 
@@ -23,7 +23,7 @@ Method note: pages were fetched through a tool that summarizes the page with a s
 - **OpenTelemetry `execute_tool` attributes** (`gen_ai.tool.name`, `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`): a direct fetch of the primary page returned 404. Secondary sources describe `gen_ai.tool.name` as required on `execute_tool` spans; the argument and result names are used by the adapter as best known and are tested only against a fixture built from them.
 - **`gen_ai.usage.cache_creation.input_tokens`**: the page read defines `gen_ai.usage.cache_write.input_tokens`, not `cache_creation`. The adapter accepts both spellings.
 - **LangGraph documentation**: the page fetched was a redirect with no content. Statements about `recursion_limit`, `RetryPolicy` and stream modes in project docs come from prior knowledge and are unverified.
-- **OpenAI Agents SDK span payload fields** (`usage`, `from_agent`, `to_agent`, `input`, `output`, and a span `id`): the tracing page lists span types and `trace_id`, `parent_id`, `started_at`, `ended_at`, `span_data`, but did not describe the inner fields or a span id.
+- **OpenAI Agents SDK span payload fields** (`usage`, `from_agent`, `to_agent`, `input`, `output`, and a span `id`): the tracing page lists span types and `trace_id`, `parent_id`, `started_at`, `ended_at`, `span_data`, but did not describe the inner fields or a span id. Exports captured later from openai-agents 0.28.0 are read correctly.
 - **HTTP client and SDK default retry behaviour** (retry counts, backoff, which statuses are retried): not researched. The design does not depend on defaults; it counts observed spans.
 - **Provider usage for providers other than OpenAI-style and Anthropic-style APIs**: not covered.
 - **OpenAI `reasoning_tokens`**: the caching page read did not mention it. The normalizer reads `output_tokens_details.reasoning_tokens` and `completion_tokens_details.reasoning_tokens` from prior knowledge.

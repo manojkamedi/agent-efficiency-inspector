@@ -2,7 +2,7 @@
 
 Read this page before quoting any number from it.
 
-> The 23 scenarios were written **together with the rules** by the same author, to exercise them. Perfect scores here show that the code does what its author intended and that nothing has regressed. They are **not** evidence of accuracy on real production traces, which are messier, larger and instrumented unevenly. Treat the targets below as goals, not achievements. Nothing here is a claim about real-world savings.
+> The 23 scenarios were written **together with the rules** by the same author, to exercise them. Perfect scores here show that the code does what its author intended and that nothing has regressed. They are **not** evidence of accuracy on real production traces, which are messier, larger and instrumented unevenly. Treat the targets below as goals, not achievements. Nothing here is a claim about real-world savings. For a measurement on real, labeled runs, see [real traces](real-traces.md).
 
 ## Reproduce
 
@@ -88,4 +88,4 @@ The first baseline never completed the task, so it has no cost per successful ta
 
 ## What a stronger evaluation needs
 
-Real traces from several frameworks with human-labelled waste; scenarios written by someone other than the rule author; many more positives per rule and many more legitimate-looking negatives; measurement of exporter-to-alert latency on a real OTLP pipeline; memory measurements. These are listed in [limitations](limitations.md).
+Human-labelled real traces for the other eleven rules (only AEI-003 has been measured on some, see [real traces](real-traces.md)), from several frameworks; scenarios written by someone other than the rule author; many more positives per rule and many more legitimate-looking negatives; measurement of exporter-to-alert latency on a real OTLP pipeline; memory measurements. These are listed in [limitations](limitations.md).

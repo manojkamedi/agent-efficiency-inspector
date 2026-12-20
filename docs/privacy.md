@@ -18,6 +18,8 @@ Error **types** are kept and shown in reports. For OpenAI Agents SDK exports the
 
 If you export OpenTelemetry content attributes (`gen_ai.input.messages`, `gen_ai.tool.call.arguments`, `input.value`), the OTLP adapter fingerprints them on ingestion. The OTLP **file you saved** still contains that content, so treat such files as sensitive or disable content capture in your instrumentation. Content capture is opt-in in the GenAI conventions.
 
+Claude Code session files always hold the full conversation, including prompts, file contents and command output. The adapter fingerprints that content and keeps none of it, but treat the files themselves as sensitive.
+
 ## Secret redaction
 
 `normalization/redaction.py` removes common API key formats, bearer and basic credentials, JWTs, cloud keys, private keys, passwords in connection strings, and assignments such as `password=...`, `OPENAI_API_KEY: ...` or `"client_secret": "..."` from any string that might be retained (error messages before hashing, error types, attribute values). Add patterns under `normalization.redact_patterns`. Redaction is a second line of defense, not a license to put secrets in traces.

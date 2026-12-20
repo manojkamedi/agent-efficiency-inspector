@@ -1,6 +1,6 @@
 ---
 name: agent-efficiency-inspector
-description: Find wasted tokens, retries, loops and duplicated work in AI agent execution traces by running the deterministic agent-efficiency-inspector analyzer, then explain the findings and propose code-level fixes. Use when the user shares or points at agent traces (JSON, JSONL, OpenTelemetry OTLP/JSON, OpenAI Agents SDK exports), asks why an agent is slow, expensive or looping, wants token or cost waste quantified, asks to compare a baseline run with an optimized run, or wants live monitoring for agent loops. Trigger phrases - "analyze this agent trace", "why did this agent burn so many tokens", "is my agent looping", "find duplicate tool calls", "retry storm", "how much did the retries cost", "compare these two runs".
+description: Find wasted tokens, retries, loops and duplicated work in AI agent execution traces by running the deterministic agent-efficiency-inspector analyzer, then explain the findings and propose code-level fixes. Use when the user shares or points at agent traces (JSON, JSONL, OpenTelemetry OTLP/JSON, OpenAI Agents SDK exports, Claude Code sessions), asks why an agent is slow, expensive or looping, wants token or cost waste quantified, asks to compare a baseline run with an optimized run, or wants live monitoring for agent loops. Trigger phrases - "analyze this agent trace", "why did this agent burn so many tokens", "is my agent looping", "find duplicate tool calls", "retry storm", "how much did the retries cost", "compare these two runs".
 ---
 
 # Agent Efficiency Inspector
@@ -15,7 +15,7 @@ This skill drives a Python tool, `agent-efficiency-inspector`. **The tool is the
 
 1. **Find the traces.** Look for `.json`, `.jsonl`, `.ndjson` files the user named, or likely folders (`traces/`, `logs/`, `otel/`, exports from an agent run). Do not open large trace files to read them; pass the path to the tool. They can be big, and their content is not needed.
 2. **Check the tool is installed.** Run `agent-efficiency-inspector --version`. If missing, see Install.
-3. **Check the format.** Supported: canonical JSON/JSONL, OTLP/JSON (OpenTelemetry GenAI and OpenInference attributes), OpenAI Agents SDK exports. Not supported: OTLP protobuf, and LangGraph, CrewAI and AutoGen exports (no adapter yet). Run `agent-efficiency-inspector validate <path>` when unsure; it reports the detected format and any invalid events without analyzing.
+3. **Check the format.** Supported: canonical JSON/JSONL, OTLP/JSON (OpenTelemetry GenAI and OpenInference attributes), OpenAI Agents SDK exports, and Claude Code sessions (`~/.claude/projects/`). LangGraph works through OpenInference. Not supported: OTLP protobuf, and CrewAI and AutoGen exports (no adapter yet). Run `agent-efficiency-inspector validate <path>` when unsure; it reports the detected format and any invalid events without analyzing.
 4. **Analyze.** Start with the text report; ask for JSON when you need exact numbers:
    ```bash
    agent-efficiency-inspector analyze <path>                                  # readable report
@@ -32,8 +32,9 @@ This skill drives a Python tool, `agent-efficiency-inspector`. **The tool is the
 ## Install
 
 ```bash
-pip install agent-efficiency-inspector
-pip install .                                         # from a clone of the repository
+git clone https://github.com/manojkamedi/agent-efficiency-inspector    # not on PyPI yet
+cd agent-efficiency-inspector
+pip install .
 agent-efficiency-inspector --version
 ```
 
@@ -93,13 +94,13 @@ An optional `agent-efficiency-inspector.yaml` in the working directory (or `--co
 
 ## Privacy
 
-Analysis is local. Traces and reports carry fingerprints, ids, names and token counts, not prompts or tool arguments. Do not paste trace contents into the conversation, and do not upload traces anywhere. If a trace was saved with content attributes (some OpenTelemetry setups do this), tell the user the file itself holds that content even though the report does not. For traces that will leave the machine, suggest a `fingerprint_salt`.
+Analysis is local. Traces and reports carry fingerprints, ids, names and token counts, not prompts or tool arguments. Do not paste trace contents into the conversation, and do not upload traces anywhere. If a trace was saved with content attributes (some OpenTelemetry setups do this), tell the user the file itself holds that content even though the report does not. Claude Code sessions always hold the full conversation. For traces that will leave the machine, suggest a `fingerprint_salt`.
 
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
-| `unrecognized trace format` | Not canonical, OTLP/JSON or OpenAI Agents. For OTLP protobuf, set `OTEL_EXPORTER_OTLP_PROTOCOL=http/json`. For other frameworks, emit canonical events with the SDK (`integrations/custom/README.md`) |
+| `unrecognized trace format` | Not canonical, OTLP/JSON, OpenAI Agents or a Claude Code session. For OTLP protobuf, set `OTEL_EXPORTER_OTLP_PROTOCOL=http/json`. For other frameworks, emit canonical events with the SDK (`integrations/custom/README.md`) |
 | Everything is "insufficient evidence" | The trace lacks fingerprints, segments or task identity. `rule_coverage` lists what is missing per rule |
 | Tokens look too low, `usage_complete: false` | Some LLM calls have no usage. Totals are lower bounds |
 | No money figures | No pricing file. Pass `--pricing` |

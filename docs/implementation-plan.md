@@ -1,6 +1,6 @@
 # Implementation plan and status
 
-Status as of 2026-11-09 for version 0.1.0. Each phase lists what was built and how it was checked.
+Status as of 2026-12-20 for version 0.1.0, which is not released yet. Each phase lists what was built and how it was checked.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -9,7 +9,7 @@ Status as of 2026-11-09 for version 0.1.0. Each phase lists what was built and h
 | 3. Detection and cost analysis | All twelve rules, confidence scoring, pricing catalog, baseline comparison, remediation | Done |
 | 4. Live monitoring | OTLP/JSON ingestion, incremental graphs, provisional findings, alerts | Done for OTLP/JSON over HTTP. Protobuf and gRPC are not supported |
 | 5. Developer experience | CLI, dashboard, JSON, Markdown and HTML exports, SKILL.md, CI workflow | Done. CI passes on Ubuntu and Windows with Python 3.10 to 3.12 |
-| 6. Validation and release | Tests, benchmarks, interoperability checks, limitations, docs | Done within the limits stated in [limitations](limitations.md). Framework interoperability is verified on fixtures only |
+| 6. Validation and release | Tests, benchmarks, interoperability checks, limitations, docs | Done within the limits stated in [limitations](limitations.md). Adapters are checked on exports captured from the OpenAI Agents SDK and LangGraph and on real Claude Code sessions; plain OpenTelemetry GenAI on hand-modeled fixtures only. AEI-003 is measured on labeled real runs, see [real traces](real-traces.md) |
 
 ## Design decisions
 
@@ -17,7 +17,7 @@ Status as of 2026-11-09 for version 0.1.0. Each phase lists what was built and h
 - **Dataclasses, not pydantic.** Fewer dependencies, enough validation given the JSON Schema.
 - **OTLP/JSON only.** Protobuf needs the OpenTelemetry proto package. Not worth a dependency for the MVP, and exporters can be switched to `http/json` by environment variable.
 - **Conservative avoidable estimates** over larger, less defensible ones.
-- **Frameworks without an adapter are labelled planned**, not "supported via OpenTelemetry", because nothing here was verified against them.
+- **Frameworks without an adapter are labelled planned**, not "supported via OpenTelemetry", because nothing here was verified against them. LangGraph left that list once a captured export worked through OpenInference.
 - **A fast structural pre-check in front of JSON Schema validation**, after profiling showed schema validation was about 85% of ingestion time. A fuzz test proves the pre-check never accepts what the schema rejects.
 
 ## Bugs the checks caught (kept as regression tests)
@@ -33,9 +33,10 @@ Status as of 2026-11-09 for version 0.1.0. Each phase lists what was built and h
 
 Ordered by value:
 
-1. Run the adapters against output from live frameworks (OpenAI Agents SDK, an OpenTelemetry-instrumented LangChain or LangGraph app) and fix mismatches.
-2. LangGraph, CrewAI and AutoGen adapters, each with a captured real trace as a fixture.
-3. A second author writes benchmark scenarios, and the suite gains labelled real traces.
-4. OTLP/protobuf and gRPC ingestion behind an optional extra.
-5. Cross-trace analysis (the same work repeated across runs) and optional local semantic similarity.
-6. A live-updating dashboard served by the monitor.
+1. Publish version 0.1.0. The steps are in [releasing](releasing.md).
+2. Labelled real traces for the eleven rules other than AEI-003, and benchmark scenarios by a second author.
+3. Run the OpenTelemetry GenAI adapter against a live exporter, and capture a run against OpenAI's own API.
+4. CrewAI and AutoGen adapters, each with a captured real trace as a fixture.
+5. OTLP/protobuf and gRPC ingestion behind an optional extra.
+6. Cross-trace analysis (the same work repeated across runs) and optional local semantic similarity.
+7. A live-updating dashboard served by the monitor.

@@ -178,7 +178,7 @@ src/agent_efficiency_inspector/
   monitoring/ cli/ config/ sdk.py testing/      live mode, commands, settings, emitter, trace builder
 schemas/        JSON Schemas (event, finding, report, config)
 docs/           architecture, methodology, research, anti-pattern catalog, privacy, limitations
-integrations/   OpenTelemetry, OpenInference, OpenAI Agents, custom (Python, JavaScript), LangGraph (planned)
+integrations/   OpenTelemetry, OpenInference, OpenAI Agents, custom (Python, JavaScript), LangGraph (through OpenInference)
 skill/          SKILL.md for coding agents, with references and examples
 benchmarks/     scenarios, synthetic traces, ground truth, scoring, results
 examples/       four example traces and generated sample reports

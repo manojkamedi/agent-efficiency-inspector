@@ -23,7 +23,7 @@ Only the owner can do these steps.
 ## Every release
 
 1. Set the version in `pyproject.toml` and in `src/agent_efficiency_inspector/__init__.py` if it is repeated there, and update `CHANGELOG.md`.
-2. For the first release, change the Install section of the README to `pip install agent-efficiency-inspector`. PyPI shows the README as its project page.
+2. For the first release, change the Install section of the README to `pip install agent-efficiency-inspector`. PyPI shows the README as its project page. Do the same in the Install section of `skill/SKILL.md`.
 3. Wait until CI on `main` is green.
 4. Create a GitHub release with the tag `v<version>`, for example `v0.1.0`.
 5. Check it in a new environment: `pip install agent-efficiency-inspector && agent-efficiency-inspector --version`.
