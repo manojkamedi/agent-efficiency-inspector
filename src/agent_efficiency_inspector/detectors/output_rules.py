@@ -230,9 +230,10 @@ class MissingTermination(Rule):
             and at_root_scope(e)
         ]
         if not signals:
-            result.coverage = COVERAGE_NOT_APPLICABLE
-            result.note = "no completion signal observed at the root agent"
-            return result
+            return result.nothing_to_judge(
+                "no completion signal observed at the root agent",
+                missing="completion_signal events or task_completion_status" if ctx.llm_calls else None,
+            )
         first = min(signals, key=lambda e: e.end_or_start)
         t_complete = first.end_or_start
         allowed = set(cfg["allowed_purposes"])

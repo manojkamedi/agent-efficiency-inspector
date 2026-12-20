@@ -8,7 +8,7 @@ from typing import Any
 from ..schema.findings import AvoidableSpan, Evidence, Finding, Remediation
 from ..schema.models import CanonicalEvent
 from ..scoring.confidence import ConfidenceBuilder
-from .base import COVERAGE_INSUFFICIENT, COVERAGE_NOT_APPLICABLE, Rule, RuleResult
+from .base import COVERAGE_INSUFFICIENT, COVERAGE_NOT_APPLICABLE, Rule, RuleResult, has_purposes
 from .context import DetectionContext
 from .helpers import seconds_between, short
 
@@ -365,9 +365,11 @@ class ToolResultAmplification(Rule):
         source_kinds = set(cfg["source_kinds"])
         calls = [c for c in ctx.llm_calls if c.purpose in purposes]
         if not calls:
-            result.coverage = COVERAGE_NOT_APPLICABLE
-            result.note = "no LLM calls with a processing purpose (summarize, extract, ...)"
-            return result
+            unseen = bool(ctx.llm_calls) and not has_purposes(ctx)
+            return result.nothing_to_judge(
+                "no LLM calls with a processing purpose (summarize, extract, ...)",
+                missing="purpose on LLM calls" if unseen else None,
+            )
 
         def consumed(call: CanonicalEvent) -> frozenset[str]:
             items = set(call.consumed_fingerprints or [])

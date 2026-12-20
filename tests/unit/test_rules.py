@@ -624,12 +624,12 @@ def test_aei010_subtask_completion_is_not_termination():
     assert not by_rule(analyze(b), "AEI-010")
 
 
-def test_aei010_no_completion_signal_is_not_applicable_and_threshold():
+def test_aei010_without_a_completion_signal_cannot_judge_and_threshold():
     b = TraceBuilder("t")
     with b.agent_run("agent"):
         b.llm("agent", input_tokens=1, output_tokens=1)
     analysis = analyze(b)
-    assert next(c for c in analysis.coverage if c["rule_id"] == "AEI-010")["state"] == "not_applicable"
+    assert next(c for c in analysis.coverage if c["rule_id"] == "AEI-010")["state"] == "insufficient_telemetry"
     b2 = TraceBuilder("t")
     finished_then_continues(b2, n_post=2)
     assert by_rule(analyze(b2), "AEI-010")
@@ -714,11 +714,11 @@ def test_aei012_single_attempts_are_fine_and_threshold():
     assert by_rule(analyze(b2, AEI_012={"min_hidden_attempts": 1}), "AEI-012")
 
 
-def test_aei012_without_transport_spans_is_not_applicable():
+def test_aei012_without_transport_spans_cannot_judge():
     b = TraceBuilder("t")
     with b.agent_run("agent"):
         b.llm("agent", input_tokens=1, output_tokens=1)
-    assert next(c for c in analyze(b).coverage if c["rule_id"] == "AEI-012")["state"] == "not_applicable"
+    assert next(c for c in analyze(b).coverage if c["rule_id"] == "AEI-012")["state"] == "insufficient_telemetry"
 
 
 # ============================================================================================
@@ -754,6 +754,21 @@ def test_incomplete_trace_findings_are_provisional_never_confirmed():
     findings = by_rule(analysis, "AEI-003")
     assert findings and all(f.status == "provisional" for f in findings)
     assert analysis.completeness.complete is False
+
+
+def _states(b: TraceBuilder) -> dict[str, str]:
+    return {c["rule_id"]: c["state"] for c in analyze(b).coverage}
+
+
+def test_a_pattern_that_did_not_come_up_is_told_apart_from_one_that_could_not_be_seen():
+    bare, tagged = TraceBuilder("t"), TraceBuilder("t")
+    for b, purpose in ((bare, None), (tagged, "act")):
+        with b.agent_run("a"):
+            b.llm("a", input_tokens=1, output_tokens=1, purpose=purpose)
+    for rule_id in ("AEI-005", "AEI-009", "AEI-011"):
+        assert _states(bare)[rule_id] == "insufficient_telemetry"
+        assert _states(tagged)[rule_id] == "not_applicable"
+    assert _states(bare)["AEI-001"] == "not_applicable"  # nothing failed, so nothing was retried blindly
 
 
 def test_rule_coverage_lists_all_twelve_rules():

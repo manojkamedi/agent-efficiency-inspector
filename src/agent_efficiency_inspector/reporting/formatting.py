@@ -13,6 +13,33 @@ def fmt_int(value: int | None) -> str:
     return "n/a" if value is None else f"{value:,}"
 
 
+def fmt_output(tokens: dict[str, Any]) -> str:
+    """Observed output tokens. "unknown" when no call reported any, because 0 would be wrong."""
+    unknown = tokens["llm_requests"] and tokens["calls_missing_output_usage"] >= tokens["llm_requests"]
+    return "unknown" if unknown else fmt_int(tokens["output_tokens"])
+
+
+def coverage_lines(report: dict[str, Any]) -> tuple[str, list[tuple[str, str]]]:
+    """What the rules could and could not judge, so that an empty report is not read as "no waste"."""
+    coverage = report["rule_coverage"]
+
+    def rules(state: str) -> list[dict[str, Any]]:
+        return [c for c in coverage if c["state"] == state]
+
+    def name(c: dict[str, Any]) -> str:
+        return f"{c['rule_id']} {c['name']}"
+
+    checked, quiet = rules("evaluated"), rules("not_applicable")
+    blind, disabled = rules("insufficient_telemetry"), rules("disabled")
+    lines = [
+        ("Checked", ", ".join(name(c) for c in checked) or "none"),
+        ("Did not come up", "; ".join(f"{name(c)} ({c['note'] or 'nothing to judge'})" for c in quiet)),
+        ("Could not check", "; ".join(f"{name(c)} (needs {', '.join(c['missing_telemetry']) or c['note']})" for c in blind)),
+        ("Disabled", ", ".join(name(c) for c in disabled)),
+    ]
+    return f"{len(checked)} of {len(coverage)} rules had something to check", [(k, v) for k, v in lines if v]
+
+
 def fmt_money(value: float | None, currency: str | None) -> str:
     if value is None:
         return "not calculated"

@@ -82,6 +82,20 @@ def test_text_report_states_observed_estimated_and_pricing_clearly(primary_repor
         assert needle in text
 
 
+def test_a_report_without_findings_says_what_it_could_not_check():
+    b = TraceBuilder("t")
+    with b.agent_run("a"):
+        for _ in range(2):
+            b.llm("a", input_tokens=10, output_tokens=None)
+    report = build_report(analyze(b))
+    for rendered in (render_text(report), render_markdown(report)):
+        flat = " ".join(rendered.split())
+        assert "None detected" not in flat
+        assert "rules had something to check. This does not show that nothing was wasted." in flat
+        assert "AEI-004 Context replay (needs prompt_segments on LLM calls)" in flat
+        assert "output unknown" in flat or "| Output (observed) | unknown |" in flat  # never 0
+
+
 def test_no_pricing_means_tokens_are_reported_and_no_money_is_invented():
     analysis = analyze(research.primary_scenario().builder)
     report = build_report(analysis, Settings())

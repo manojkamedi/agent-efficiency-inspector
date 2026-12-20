@@ -23,6 +23,10 @@ COVERAGE_INSUFFICIENT = "insufficient_telemetry"
 COVERAGE_DISABLED = "disabled"
 
 
+def has_purposes(ctx: DetectionContext) -> bool:
+    return any(c.purpose for c in ctx.llm_calls)
+
+
 @dataclass
 class RuleResult:
     """What one rule produced for one trace."""
@@ -32,6 +36,14 @@ class RuleResult:
     missing_telemetry: list[str] = field(default_factory=list)
     note: str = ""
     legitimate: list[dict[str, Any]] = field(default_factory=list)
+
+    def nothing_to_judge(self, note: str, *, missing: str | None = None) -> RuleResult:
+        """End without a verdict. With ``missing``, the trace could not have shown the pattern
+        even if it was there, which is not the same as the pattern not coming up."""
+        self.note = note
+        self.coverage = COVERAGE_INSUFFICIENT if missing else COVERAGE_NOT_APPLICABLE
+        self.missing_telemetry = [missing] if missing else []
+        return self
 
 
 class Rule(ABC):

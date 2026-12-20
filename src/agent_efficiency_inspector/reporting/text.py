@@ -6,10 +6,12 @@ import textwrap
 from typing import Any
 
 from .formatting import (
+    coverage_lines,
     fmt_duration,
     fmt_int,
     fmt_metric,
     fmt_money,
+    fmt_output,
     fmt_pct,
     join_lines,
     status_label,
@@ -56,7 +58,7 @@ def render_text(report: dict[str, Any], *, verbose: bool = False) -> str:
     insufficient = [f for f in findings if f["status"] == "insufficient_evidence"]
     out += ["", f"DETECTED INEFFICIENCIES ({len(actionable)})", "-" * 100]
     if not actionable:
-        out.append("  None detected.")
+        out += _wrap(f"None found, but only {coverage_lines(report)[0]}. This does not show that nothing was wasted.", "  ")
     for f in actionable:
         out.append(f"  [{f['severity'].upper():8}] {f['rule_id']}  {f['name']}  confidence {f['confidence']:.2f} ({f['confidence_label']})  {status_label(f['status'])}")
         out += _wrap(f["summary"], "      ")
@@ -84,10 +86,18 @@ def render_text(report: dict[str, Any], *, verbose: bool = False) -> str:
             out.append(f"      missing: {', '.join(f['missing_telemetry'])}")
         out.append("")
 
+    heading, groups = coverage_lines(report)
+    if not (actionable or insufficient):
+        out.append("")
+    out += [f"WHAT WAS CHECKED ({heading})", "-" * 100]
+    for label, rules in groups:
+        out += _wrap(f"{label}: {rules}", "  ")
+    out.append("")
+
     tc = report["token_consumption"]
     out += ["TOKEN CONSUMPTION", "-" * 100]
     out.append(
-        f"  observed   input {fmt_int(tc['input_tokens'])}  output {fmt_int(tc['output_tokens'])}  cached input {fmt_int(tc['cached_input_tokens'])}  "
+        f"  observed   input {fmt_int(tc['input_tokens'])}  output {fmt_output(tc)}  cached input {fmt_int(tc['cached_input_tokens'])}  "
         f"reasoning {fmt_int(tc['reasoning_tokens'])}" + ("" if tc["usage_complete"] else "   (LOWER BOUND: some calls report no usage)")
     )
     avoid = tc["estimated_avoidable_tokens"]
