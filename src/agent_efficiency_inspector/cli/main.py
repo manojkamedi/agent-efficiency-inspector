@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 import signal
 import sys
@@ -26,6 +27,8 @@ from ..config import (
 from ..config.settings import load_mapping
 from ..detectors import RULES
 from ..ingestion import IngestError, ingest_path
+from ..ingestion.claude_code_logs import find_sessions, log_folders
+from ..ingestion.loader import UNFINISHED_LINE
 from ..logging_utils import configure_logging
 from ..monitoring import JsonlSink, LiveMonitor, OtlpReceiver, StdoutSink, parse_endpoint, replay
 from ..reporting import (
@@ -45,6 +48,7 @@ from ..reporting import (
     render_sarif,
     render_text,
 )
+from ..reporting.claude_code import Summary, render_claude_code
 from ..schema import SEVERITIES, SchemaValidator, load_schema
 from ..schema.validation import SCHEMA_FILES
 
@@ -208,6 +212,64 @@ def _write_per_trace(reports: list[dict[str, Any]], directory: Path, fmt: str, s
             body = render_text(report, verbose=args.verbose)
         (directory / f"{name}.{suffix}").write_text(body + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {len(reports)} report(s) to {directory}", file=sys.stderr)
+
+
+# A log that changed this recently may belong to a session that is still running.
+_RUNNING_SECONDS = 300
+_MAX_SESSION_BYTES = 1_000_000_000
+
+
+def cmd_claude_code(args: argparse.Namespace) -> int:
+    settings = _settings(args)
+    places = [(Path(args.logs).expanduser(), "the folder given with --logs")] if args.logs else log_folders()
+    files, unreadable = find_sessions([path for path, _ in places], args.project)
+    looked = " and ".join(dict.fromkeys(label for _, label in places))
+    if not files:
+        if unreadable:
+            raise CliError(f"could not read the Claude Code logs in {looked}. Check the folder's permissions.")
+        if args.project is not None and find_sessions([path for path, _ in places])[0]:
+            raise CliError(f"no Claude Code logs for that project in {looked}. Give the folder that Claude Code was started in.")
+        raise CliError(
+            f"no Claude Code logs found. Looked in {looked}. If they are elsewhere, use --logs FOLDER or set "
+            "CLAUDE_CONFIG_DIR. Sessions on the web leave no logs on this computer."
+        )
+    summary = Summary()
+    summary.skipped["could not be read"] = unreadable
+    loader_log = logging.getLogger("agent_efficiency_inspector.ingestion.loader")
+    level = loader_log.level
+    loader_log.setLevel(logging.CRITICAL)  # its records hold paths, and folder names reveal projects
+    try:
+        for file in files:
+            if summary.sessions >= args.last:
+                break
+            if file.size > _MAX_SESSION_BYTES:
+                summary.skipped["larger than 1 GB (analyze them one at a time)"] += 1
+                continue
+            try:
+                batch = analyze_path(file.path, settings, adapter="claude-code")
+            except (IngestError, OSError, MemoryError):
+                summary.skipped["could not be read"] += 1
+                continue
+            running = time.time() - file.modified < _RUNNING_SECONDS or UNFINISHED_LINE in batch.quality.notes
+            for analysis in batch.analyses:
+                if not analysis.ctx.llm_calls:
+                    continue
+                end = build_report(analysis, settings)["execution_overview"]["errors"]["ended_on_error"]
+                summary.add(analysis, ended_on_error=end["error_type"] if end and end["kind"] == "http_request" else None, running=running)
+    finally:
+        loader_log.setLevel(level)
+    if not summary.sessions:
+        left_out = "; ".join(f"{n} {why}" for why, n in summary.skipped.items() if n)
+        raise CliError(f"found {len(files)} Claude Code log(s), but none with a model call" + (f" ({left_out})" if left_out else ""))
+    _emit(render_claude_code(summary), args.output)
+    return EXIT_OK
+
+
+def _positive(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return number
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
@@ -403,6 +465,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--log-level", choices=("debug", "info", "warning", "error"), default="warning", help="diagnostic logging to stderr (default warning)")
     parser.add_argument("--log-format", choices=("text", "json"), default="text", help="log line format; json is one object per line")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("claude-code", help="check your newest Claude Code sessions; needs no path")
+    p.add_argument("--last", type=_positive, default=20, metavar="N", help="how many of the newest sessions to check (default 20)")
+    p.add_argument("--project", metavar="FOLDER", help="only sessions started in this folder, for example --project .")
+    p.add_argument("--logs", metavar="FOLDER", help="where the logs are, if not in ~/.claude/projects")
+    p.add_argument("-o", "--output", help="write the report to a file instead of stdout")
+    p.add_argument("--config", help="configuration file (default: ./agent-efficiency-inspector.yaml if present)")
+    p.set_defaults(func=cmd_claude_code)
 
     p = sub.add_parser("analyze", help="analyze one or more trace files or directories")
     p.add_argument("paths", nargs="+", help="trace file(s) (.json, .jsonl) or directories")

@@ -5,10 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 from .formatting import (
+    coverage_lines,
     fmt_duration,
     fmt_int,
     fmt_metric,
     fmt_money,
+    fmt_output,
     fmt_pct,
     join_lines,
     status_label,
@@ -77,7 +79,7 @@ def render_markdown(report: dict[str, Any]) -> str:
 
     md += [f"## Detected inefficiencies ({len(actionable)})", ""]
     if not actionable:
-        md += ["None detected.", ""]
+        md += [f"None found, but only {coverage_lines(report)[0]}. This does not show that nothing was wasted.", ""]
     for f in actionable:
         md += [f"### {f['rule_id']} {f['name']} ({f['severity']}, confidence {f['confidence']:.2f} {f['confidence_label']}, {status_label(f['status'])})", ""]
         md += [f["summary"], ""]
@@ -107,6 +109,9 @@ def render_markdown(report: dict[str, Any]) -> str:
             md.append(f"- **{f['rule_id']} {f['name']}**: {f['summary']}. Missing: {', '.join(f['missing_telemetry'])}.")
         md.append("")
 
+    heading, groups = coverage_lines(report)
+    md += ["## What was checked", "", f"{heading}.", ""] + [f"- **{label}:** {rules}" for label, rules in groups] + [""]
+
     md += ["## Token consumption", ""]
     avoid = tc["estimated_avoidable_tokens"]
     sus = tc["suspected_inefficient_tokens"]
@@ -114,7 +119,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         ["Measure", "Tokens", "How it is derived"],
         [
             ["Input (observed)", fmt_int(tc["input_tokens"]), "provider-reported, counted once"],
-            ["Output (observed)", fmt_int(tc["output_tokens"]), "provider-reported"],
+            ["Output (observed)", fmt_output(tc), "provider-reported"],
             ["Cached input (observed, subset of input)", fmt_int(tc["cached_input_tokens"]), "provider-reported"],
             ["Reasoning (observed, subset of output)", fmt_int(tc["reasoning_tokens"]), "provider-reported where available"],
             ["Repeated context (estimate)", fmt_int(tc["repeated_context_estimate_tokens"]), "needs prompt segment fingerprints"],

@@ -4,6 +4,9 @@ Trace trace-research-loop-001  |  workflow research-workflow  |  framework custo
 Agents: orchestrator, research, summarizer
 Providers: example_provider  |  Models: example-large, example-small
 Duration 24.9 s  |  LLM requests 16  |  tool calls 4  |  spans 41  |  trace complete: yes
+Failed spans: 1  |  orchestrator x1 (unknown)
+RUN ENDED ON AN ERROR: unknown (orchestrator). No model or tool call followed it, so the run may
+have produced no result.
 
 DETECTED INEFFICIENCIES (5)
 ----------------------------------------------------------------------------------------------------
@@ -40,7 +43,7 @@ DETECTED INEFFICIENCIES (5)
       evidence:
         - 'search_docs' called 4 times with identical argument fingerprint d9572abe
         - 3 duplicate call(s) repeated an outcome already seen (same result fingerprint eea10611)
-        - corpus fingerprint 2b8228ff unchanged across calls
+        - corpus fingerprint unchanged between each duplicate and the call it repeats
       root cause:
         research keeps invoking 'search_docs' with the same arguments and nothing in the task state
         tells it the answer it already has is final, so each call re-does work whose result it
@@ -74,6 +77,19 @@ DETECTED INEFFICIENCIES (5)
         summarizer re-runs 'summarize' on source material that has not changed, because its caller
         re-delegates without checking whether the processed result already exists.
       estimated avoidable: 16,200 tokens, USD 0.004320
+
+WHAT WAS CHECKED (5 of 13 rules had something to check)
+----------------------------------------------------------------------------------------------------
+  Checked: AEI-002 Recursive agent execution, AEI-003 Tool-call cycling, AEI-004 Context replay,
+  AEI-006 Multi-agent ping-pong, AEI-011 Tool-result amplification
+  Did not come up: AEI-005 Self-correction cycling (no LLM calls with a correction purpose); AEI-008
+  Structured-output retry loops (no schema, parse or validation failures); AEI-009 Unproductive
+  planning (too few planning steps to judge); AEI-013 Cache rebuilds (no follow-up call on a
+  conversation of 20,000 tokens or more)
+  Could not check: AEI-001 Blind retries (needs operation_id or execution_attempt on retried spans);
+  AEI-007 Retry multiplication (needs http_request spans, operation_id or execution_attempt);
+  AEI-010 Missing termination (needs completion_signal events or task_completion_status); AEI-012
+  Hidden SDK retries (needs http_request spans)
 
 TOKEN CONSUMPTION
 ----------------------------------------------------------------------------------------------------
@@ -128,7 +144,7 @@ REMEDIATION
 
 DATA QUALITY
 ----------------------------------------------------------------------------------------------------
-  missing telemetry: none
+  missing telemetry: completion_signal events or task_completion_status, http_request spans, http_request spans, operation_id or execution_attempt, operation_id or execution_attempt on retried spans
   LLM calls without usage: input 0, output 0
   - Avoidable tokens and cost are estimates against a modeled baseline, not measurements of an
   optimized run.

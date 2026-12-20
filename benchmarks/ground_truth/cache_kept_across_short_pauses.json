@@ -1,0 +1,22 @@
+{
+  "scenario": "cache_kept_across_short_pauses",
+  "description": "The same conversation with pauses shorter than the cache lifetime: the cache is read every time. Nothing should be flagged.",
+  "category": "negative",
+  "trace_file": "cache_kept_across_short_pauses.json",
+  "expected_findings": [],
+  "expected_insufficient_evidence": [],
+  "tolerated_rules": [],
+  "task_success": false,
+  "trace_complete": true,
+  "tokens": {
+    "input_tokens": 390000,
+    "output_tokens": 2400,
+    "cached_input_tokens": 320000,
+    "llm_requests": 6,
+    "tool_calls": 0
+  },
+  "cost": {
+    "currency": "USD",
+    "actual": 0.3192
+  }
+}

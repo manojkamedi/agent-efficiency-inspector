@@ -8,7 +8,7 @@ from typing import Any
 from ..schema.findings import AvoidableSpan, Evidence, Finding, Remediation
 from ..schema.models import CanonicalEvent
 from ..scoring.confidence import ConfidenceBuilder
-from .base import COVERAGE_INSUFFICIENT, COVERAGE_NOT_APPLICABLE, Rule, RuleResult
+from .base import COVERAGE_INSUFFICIENT, COVERAGE_NOT_APPLICABLE, Rule, RuleResult, has_purposes
 from .context import DetectionContext
 from .helpers import seconds_between, short
 
@@ -104,23 +104,25 @@ class ToolCallCycling(Rule):
             result.coverage = COVERAGE_INSUFFICIENT if result.findings else COVERAGE_NOT_APPLICABLE
             result.missing_telemetry = ["tool_arguments_fingerprint"]
             return result
+        flagged: list[tuple[str | None, str, list[CanonicalEvent], list[tuple[CanonicalEvent, CanonicalEvent]]]] = []
         for (tool_name, args_fp), events in grouped.items():
             if len(events) < cfg["min_repeats"]:
                 continue
-            finding = self._evaluate(ctx, cfg, tool_name, args_fp, sorted(events, key=lambda e: (e.timestamp, e.seq)), result)
-            if finding is not None:
-                result.findings.append(finding)
+            events = sorted(events, key=lambda e: (e.timestamp, e.seq))
+            dups = self._duplicates(cfg, tool_name, events, result)
+            if dups:
+                flagged.append((tool_name, args_fp, events, dups))
+        # One model call can repeat several earlier calls, so it is judged against all duplicates.
+        duplicate_ids = {d.span_id for *_, dups in flagged for d, _ in dups}
+        charged: set[str] = set()
+        for tool_name, args_fp, events, dups in flagged:
+            result.findings.append(self._evaluate(ctx, cfg, tool_name, args_fp, events, dups, duplicate_ids, charged))
         return result
 
-    def _evaluate(
-        self,
-        ctx: DetectionContext,
-        cfg: dict[str, Any],
-        tool_name: str | None,
-        args_fp: str,
-        events: list[CanonicalEvent],
-        result: RuleResult,
-    ) -> Finding | None:
+    def _duplicates(
+        self, cfg: dict[str, Any], tool_name: str | None, events: list[CanonicalEvent], result: RuleResult
+    ) -> list[tuple[CanonicalEvent, CanonicalEvent]]:
+        """Each duplicate with the occurrence before it, or nothing when the group is not flagged."""
         windows = cfg["freshness_windows"]
         seen: set[tuple[tuple[str, str | None], str | None]] = set()
         all_outcomes: set[tuple[tuple[str, str | None], str | None]] = set()
@@ -157,8 +159,21 @@ class ToolCallCycling(Rule):
                         "reason": "same arguments but the result or corpus changed on every call",
                     }
                 )
-            return None
+            return []
+        return dups
 
+    def _evaluate(
+        self,
+        ctx: DetectionContext,
+        cfg: dict[str, Any],
+        tool_name: str | None,
+        args_fp: str,
+        events: list[CanonicalEvent],
+        dups: list[tuple[CanonicalEvent, CanonicalEvent]],
+        duplicate_ids: set[str],
+        charged: set[str],
+    ) -> Finding:
+        windows = cfg["freshness_windows"]
         duplicates = [d for d, _ in dups]
         unknown = [d for d in duplicates if _outcome(d)[0] == "unknown"]
         failed = [d for d in duplicates if d.is_failure]
@@ -181,13 +196,12 @@ class ToolCallCycling(Rule):
 
         avoidable = [AvoidableSpan(d.span_id, 1.0, "all", "duplicate tool call with an already-seen outcome") for d in duplicates]
         if cfg["attribute_llm_calls"]:
-            duplicate_ids = {d.span_id for d in duplicates}
-            charged: set[str] = set()
             for dup, prev in dups:
                 issuer = ctx.last_llm_call_between(ctx.agent_of(dup), prev.end_or_start, dup.timestamp)
                 if issuer is None or issuer.span_id in charged:
                     continue
-                # A model call that also asked for something new would have happened anyway.
+                # A model call that also asked for something new would have happened anyway. One
+                # that repeated several calls is charged once, to the first finding that names it.
                 if ctx.tool_calls_issued_by(issuer) <= duplicate_ids:
                     charged.add(issuer.span_id)
                     avoidable.append(AvoidableSpan(issuer.span_id, 1.0, "all", "LLM call that re-issued a duplicate tool call"))
@@ -365,9 +379,11 @@ class ToolResultAmplification(Rule):
         source_kinds = set(cfg["source_kinds"])
         calls = [c for c in ctx.llm_calls if c.purpose in purposes]
         if not calls:
-            result.coverage = COVERAGE_NOT_APPLICABLE
-            result.note = "no LLM calls with a processing purpose (summarize, extract, ...)"
-            return result
+            unseen = bool(ctx.llm_calls) and not has_purposes(ctx)
+            return result.nothing_to_judge(
+                "no LLM calls with a processing purpose (summarize, extract, ...)",
+                missing="purpose on LLM calls" if unseen else None,
+            )
 
         def consumed(call: CanonicalEvent) -> frozenset[str]:
             items = set(call.consumed_fingerprints or [])

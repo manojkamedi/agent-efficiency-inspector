@@ -1,4 +1,4 @@
-"""Deterministic detection rules AEI-001 to AEI-012."""
+"""Deterministic detection rules AEI-001 to AEI-013."""
 
 from .base import (
     COVERAGE_DISABLED,

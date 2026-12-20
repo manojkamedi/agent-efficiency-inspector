@@ -354,7 +354,7 @@ function renderDetail() {
     h("p", { class: "sub" }, `trace ${ov.trace_id}  |  ${ov.llm_requests} LLM requests, ${ov.tool_calls} tool calls, ${ov.spans} spans  |  trace complete: ${ov.trace_complete ? "yes" : "no (findings are provisional)"}`),
     ov.agent_names.length > 1 ? legend : null,
     h("h2", { style: "margin-top:16px" }, "Findings"),
-    ...(r.findings.length ? r.findings.map(findingCard) : [h("div", { class: "warn" }, "No findings. Rule coverage is listed in the full report.")]),
+    ...(r.findings.length ? r.findings.map(findingCard) : [h("div", { class: "warn" }, `No findings, but only ${r.rule_coverage.filter((c) => c.state === "evaluated").length} of ${r.rule_coverage.length} rules had something to check. Rule coverage is listed in the full report.`)]),
     h("h2", { style: "margin-top:16px" }, "Execution graph"),
     h("p", { class: "sub" }, "Parent-child span hierarchy. A red ring marks spans implicated by a finding."),
     graph(r),

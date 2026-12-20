@@ -16,6 +16,7 @@ For each rule: what it means, what to verify with the user's code, and the telem
 | AEI-010 Missing termination | Calls after the task was marked complete | Is completion checked at the top of the loop? | completion signal or `task_completion_status` |
 | AEI-011 Tool-result amplification | The same unchanged source was processed again | Is processed output cached by source hash? | `purpose`, `consumed_fingerprints` or document segments |
 | AEI-012 Hidden SDK retries | HTTP attempts beneath one application call | The SDK `max_retries` default; are retries visible in your logs? | HTTP client spans under the LLM span |
+| AEI-013 Cache rebuilds | A long conversation was processed again because the cache had gone | Was there a break longer than the cache lifetime? Did the system prompt or tools change? | cached and cache-write tokens on LLM calls |
 
 ## Reading confidence
 

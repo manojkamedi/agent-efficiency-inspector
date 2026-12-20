@@ -9,7 +9,7 @@ from ..normalization.errors import is_transient_error
 from ..schema.findings import AvoidableSpan, Evidence, Finding, Remediation
 from ..schema.models import CanonicalEvent
 from ..scoring.confidence import ConfidenceBuilder
-from .base import COVERAGE_INSUFFICIENT, COVERAGE_NOT_APPLICABLE, Rule, RuleResult
+from .base import COVERAGE_INSUFFICIENT, Rule, RuleResult
 from .context import DetectionContext
 from .helpers import backoff_growing, fmt_seconds, gaps, label, short
 
@@ -20,6 +20,13 @@ def _signature(event: CanonicalEvent) -> str | None:
 
 def _input_fp(event: CanonicalEvent) -> str | None:
     return event.tool_arguments_fingerprint or event.prompt_fingerprint
+
+
+def _attempts_marked(ctx: DetectionContext) -> bool:
+    """Whether the trace records attempts at all. Without that, retries cannot be told from new calls."""
+    return any(
+        e.operation_id or e.execution_attempt is not None or e.event_type.value == "http_request" for e in ctx.events
+    )
 
 
 class BlindRetries(Rule):
@@ -72,9 +79,11 @@ class BlindRetries(Rule):
             if group.layer != "transport"
         ]
         if not groups:
-            result.coverage = COVERAGE_NOT_APPLICABLE
-            result.note = "no retried operations (shared operation_id or execution_attempt) found"
-            return result
+            unseen = any(e.is_failure for e in ctx.events) and not _attempts_marked(ctx)
+            return result.nothing_to_judge(
+                "no retried operations (shared operation_id or execution_attempt) found",
+                missing="operation_id or execution_attempt on retried spans" if unseen else None,
+            )
         for tree, group in groups:
             outcome = self._evaluate(ctx, cfg, tree, group, result)
             if outcome is not None:
@@ -277,9 +286,11 @@ class RetryMultiplication(Rule):
         result = RuleResult()
         trees = [t for t in ctx.retries.trees if len(t.retrying_layers) >= 2 or t.attempts > 1]
         if not trees:
-            result.coverage = COVERAGE_NOT_APPLICABLE
-            result.note = "no operation was attempted more than once"
-            return result
+            unseen = bool(ctx.llm_calls or ctx.tool_calls) and not _attempts_marked(ctx)
+            return result.nothing_to_judge(
+                "no operation was attempted more than once",
+                missing="http_request spans, operation_id or execution_attempt" if unseen else None,
+            )
         for tree in trees:
             layers = tree.retrying_layers
             if len(layers) < cfg["min_layers"] or tree.attempts < cfg["min_total_attempts"]:
@@ -391,9 +402,10 @@ class HiddenSdkRetries(Rule):
         result = RuleResult()
         transport_only = [t for t in ctx.retries.trees if t.retrying_layers == ["transport"]]
         if not any(e.event_type.value == "http_request" for e in ctx.events):
-            result.coverage = COVERAGE_NOT_APPLICABLE
-            result.note = "no http_request (transport) spans in the trace"
-            return result
+            return result.nothing_to_judge(
+                "no http_request (transport) spans in the trace",
+                missing="http_request spans" if ctx.llm_calls or ctx.tool_calls else None,
+            )
         affected = [t for t in transport_only if t.attempts - len(t.root_members) >= cfg["min_hidden_attempts"]]
         if not affected:
             return result

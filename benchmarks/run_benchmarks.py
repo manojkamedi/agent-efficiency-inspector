@@ -348,7 +348,7 @@ def run(*, include_timing: bool = True) -> dict[str, Any]:
             "Scenarios were authored together with the rules; this measures regressions and consistency, not accuracy on real traces.",
             "Ground truth for avoidable spend encodes the documented modeled baseline, not a measured optimized run.",
             "Latency is in-process replay; it excludes exporter and network delay.",
-            "Precision and recall are per expected finding over 23 small scenarios; confidence intervals would be wide.",
+            f"Precision and recall are per expected finding over {len(all_scenarios())} small scenarios; confidence intervals would be wide.",
         ],
     }
     if include_timing:

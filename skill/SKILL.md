@@ -18,6 +18,7 @@ This skill drives a Python tool, `agent-efficiency-inspector`. **The tool is the
 3. **Check the format.** Supported: canonical JSON/JSONL, OTLP/JSON (OpenTelemetry GenAI and OpenInference attributes), OpenAI Agents SDK exports, and Claude Code sessions (`~/.claude/projects/`). LangGraph works through OpenInference. Not supported: OTLP protobuf, and CrewAI and AutoGen exports (no adapter yet). Run `agent-efficiency-inspector validate <path>` when unsure; it reports the detected format and any invalid events without analyzing.
 4. **Analyze.** Start with the text report; ask for JSON when you need exact numbers:
    ```bash
+   agent-efficiency-inspector claude-code                                     # the user's own Claude Code sessions, no path needed
    agent-efficiency-inspector analyze <path>                                  # readable report
    agent-efficiency-inspector analyze <path> --format json -o report.json     # for exact figures
    agent-efficiency-inspector analyze <path> --pricing rates.yaml             # adds money, if the user has a rate card

@@ -18,7 +18,7 @@ One canonical event model, one detection engine, two ways to feed it.
         graph/ExecutionGraph (incremental: parents may arrive after children)
                      |
                      v
-        detectors/ (12 rules)  <--  scoring/ (progress, replay, confidence, metrics)
+        detectors/ (13 rules)  <--  scoring/ (progress, replay, confidence, metrics)
                      |                accounting/ (token ledger, pricing, cost, avoidable union)
                      v
         analysis/Analyzer  ->  TraceAnalysis  ->  reporting/ (JSON, text, Markdown, HTML, SARIF, CI, dashboard)
@@ -36,7 +36,7 @@ One canonical event model, one detection engine, two ways to feed it.
 | `ingestion/` | File readers (JSON, JSONL, directories) and `EventPipeline`: validation, normalization, duplicate merge, per-trace bundling. Offline and live use the same pipeline |
 | `normalization/` | Timestamps to UTC, deterministic fingerprints, provider-aware usage, error signatures, secret redaction |
 | `graph/` | Hierarchy, orphans, completeness, delegation extraction, nested-retry reconstruction |
-| `detectors/` | `Rule` base class and rules AEI-001 to AEI-012, plus a shared lazily computed `DetectionContext` |
+| `detectors/` | `Rule` base class and rules AEI-001 to AEI-013, plus a shared lazily computed `DetectionContext` |
 | `scoring/` | Meaningful-transition tracker, prompt-segment replay statistics, confidence builder, the seven metrics |
 | `accounting/` | Token ledger (leaf-most usage only), pricing catalog, cost calculation, avoidable-spend union |
 | `analysis/` | `Analyzer` ties it together: run rules, attach remediation, price findings, score metrics, assemble data quality |

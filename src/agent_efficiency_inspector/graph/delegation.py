@@ -35,7 +35,9 @@ def extract_delegations(graph: ExecutionGraph) -> list[Delegation]:
     """Explicit ``delegation`` events first, then implicit parent->child agent runs.
 
     An implicit delegation is an ``agent_run`` span that has an ``agent_run`` ancestor and
-    is not already the child run of an explicit delegation.
+    is not already the child run of an explicit delegation. Runs an adapter marked
+    ``background_run`` (the framework started them) or ``starter_unknown`` are skipped: nothing
+    shows that an agent handed them a task.
     """
     out: list[Delegation] = []
     claimed_runs: set[str] = set()
@@ -89,7 +91,8 @@ def extract_delegations(graph: ExecutionGraph) -> list[Delegation]:
         )
 
     for run in graph.by_type(EventType.AGENT_RUN):
-        if run.span_id in claimed_runs:
+        unproven = run.attributes.get("background_run") or run.attributes.get("starter_unknown")
+        if run.span_id in claimed_runs or unproven:
             continue
         parent_run = graph.nearest_ancestor(run.span_id, lambda a: a.event_type is EventType.AGENT_RUN)
         if parent_run is None:

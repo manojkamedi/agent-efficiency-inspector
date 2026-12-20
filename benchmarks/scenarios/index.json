@@ -113,5 +113,15 @@
     "scenario": "context_inflation_no_segments",
     "category": "insufficient",
     "description": "Input tokens grow nine-fold with no progress, but no prompt segment data exists. Replay cannot be confirmed: the analyzer must say so instead of guessing."
+  },
+  {
+    "scenario": "cache_rebuild_after_pause",
+    "category": "positive",
+    "description": "A 60,000-token conversation is left idle twice for longer than the 5-minute cache lifetime, so it is processed again in full twice."
+  },
+  {
+    "scenario": "cache_kept_across_short_pauses",
+    "category": "negative",
+    "description": "The same conversation with pauses shorter than the cache lifetime: the cache is read every time. Nothing should be flagged."
   }
 ]

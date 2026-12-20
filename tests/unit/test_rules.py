@@ -624,12 +624,12 @@ def test_aei010_subtask_completion_is_not_termination():
     assert not by_rule(analyze(b), "AEI-010")
 
 
-def test_aei010_no_completion_signal_is_not_applicable_and_threshold():
+def test_aei010_without_a_completion_signal_cannot_judge_and_threshold():
     b = TraceBuilder("t")
     with b.agent_run("agent"):
         b.llm("agent", input_tokens=1, output_tokens=1)
     analysis = analyze(b)
-    assert next(c for c in analysis.coverage if c["rule_id"] == "AEI-010")["state"] == "not_applicable"
+    assert next(c for c in analysis.coverage if c["rule_id"] == "AEI-010")["state"] == "insufficient_telemetry"
     b2 = TraceBuilder("t")
     finished_then_continues(b2, n_post=2)
     assert by_rule(analyze(b2), "AEI-010")
@@ -714,18 +714,101 @@ def test_aei012_single_attempts_are_fine_and_threshold():
     assert by_rule(analyze(b2, AEI_012={"min_hidden_attempts": 1}), "AEI-012")
 
 
-def test_aei012_without_transport_spans_is_not_applicable():
+def test_aei012_without_transport_spans_cannot_judge():
     b = TraceBuilder("t")
     with b.agent_run("agent"):
         b.llm("agent", input_tokens=1, output_tokens=1)
-    assert next(c for c in analyze(b).coverage if c["rule_id"] == "AEI-012")["state"] == "not_applicable"
+    assert next(c for c in analyze(b).coverage if c["rule_id"] == "AEI-012")["state"] == "insufficient_telemetry"
+
+
+# ============================================================================================
+# AEI-013 cache rebuilds
+# ============================================================================================
+def conversation(*calls: dict, ttl: int | None = 300) -> TraceBuilder:
+    """Each call: size, cached, the pause before it, and any extra fields."""
+    b = TraceBuilder("t")
+    with b.agent_run("coder"):
+        for call in calls:
+            fields = dict(call)
+            size, cached = fields.pop("size"), fields.pop("cached")
+            b.tick(fields.pop("pause", 5))
+            attributes = {**({"cache_ttl_seconds": ttl} if ttl else {}), **fields.pop("attributes", {})}
+            fields.setdefault("cache_write_input_tokens", None if cached is None else size - cached)
+            b.llm("coder", input_tokens=size, output_tokens=10, cached=cached, attributes=attributes, **fields)
+    return b
+
+
+WARM = {"size": 50_000, "cached": 48_000}
+
+
+def test_aei013_a_pause_longer_than_the_cache_lifetime():
+    analysis = analyze(conversation(WARM, {"size": 51_000, "cached": 0, "pause": 1200}))
+    (f,) = by_rule(analysis, "AEI-013")
+    assert f.metrics["recached_tokens"] == 50_000 and f.metrics["after_cache_expired"] == 1
+    assert "idle" in f.root_cause
+    assert analysis.avoidable.total_tokens == 0  # dearer, not avoidable
+
+
+@pytest.mark.parametrize("ttl", [300, None])
+def test_aei013_does_not_guess_the_cause(ttl):
+    (f,) = by_rule(analyze(conversation(WARM, {"size": 51_000, "cached": 0, "pause": 60 if ttl else 9000}, ttl=ttl)), "AEI-013")
+    assert f.metrics["after_cache_expired"] == 0 and f.metrics["cause_unknown"] == 1
+    assert "does not show why" in f.root_cause
+
+
+def test_aei013_a_one_hour_cache_outlives_a_twenty_minute_pause():
+    (f,) = by_rule(analyze(conversation(WARM, {"size": 51_000, "cached": 0, "pause": 1200}, ttl=3600)), "AEI-013")
+    assert f.metrics["after_cache_expired"] == 0
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        {"size": 51_000, "cached": 50_000, "pause": 1200},  # the cache was read
+        {"size": 51_000, "cached": 30_000, "pause": 1200},  # most of it was
+        {"size": 12_000, "cached": 0, "pause": 1200},  # trimmed or restarted
+        {"size": 51_000, "cached": 0, "attributes": {"context_compacted": True}},
+        {"size": 51_000, "cached": 0, "model": "example-small"},  # caches are per model
+        {"size": 51_000, "cached": None, "pause": 1200},  # unknown is not zero
+    ],
+)
+def test_aei013_ordinary_changes_are_not_flagged(after):
+    assert not by_rule(analyze(conversation(WARM, after)), "AEI-013")
+
+
+def test_aei013_a_conversation_that_was_never_cached_lost_nothing():
+    assert not by_rule(analyze(conversation({"size": 50_000, "cached": 0, "cache_write_input_tokens": 0}, {"size": 51_000, "cached": 0})), "AEI-013")
+
+
+def test_aei013_threshold_and_coverage():
+    small = conversation({"size": 10_000, "cached": 9_000}, {"size": 10_500, "cached": 0, "pause": 1200})
+    assert _states(small)["AEI-013"] == "not_applicable"
+    assert by_rule(analyze(small, AEI_013={"min_context_tokens": 5_000}), "AEI-013")
+    unseen = conversation({"size": 50_000, "cached": None}, {"size": 51_000, "cached": None})
+    assert _states(unseen)["AEI-013"] == "insufficient_telemetry"
+
+
+def test_aei013_ignores_the_frameworks_own_helpers():
+    b = conversation(WARM, {"size": 51_000, "cached": 0, "pause": 1200})
+    run = next(e for e in b.events if e["event_type"] == "agent_run")
+    assert by_rule(analyze(b), "AEI-013")
+    run["attributes"] = {"background_run": True}
+    assert not by_rule(analyze(b), "AEI-013")
+
+
+def test_aei013_two_agents_do_not_share_a_cache():
+    b = TraceBuilder("t")
+    for _ in range(2):
+        with b.agent_run("coder"):
+            b.llm("coder", input_tokens=50_000, output_tokens=1, cached=0, cache_write_input_tokens=50_000)
+    assert not by_rule(analyze(b), "AEI-013")
 
 
 # ============================================================================================
 # cross-cutting
 # ============================================================================================
 def test_every_rule_has_complete_metadata():
-    assert len(RULES) == 12
+    assert len(RULES) == 13
     for rule_id, rule in RULES.items():
         assert rule_id == rule.rule_id and rule_id.startswith("AEI-")
         assert rule.name and rule.description and rule.detection_logic and rule.confidence_model
@@ -756,7 +839,42 @@ def test_incomplete_trace_findings_are_provisional_never_confirmed():
     assert analysis.completeness.complete is False
 
 
-def test_rule_coverage_lists_all_twelve_rules():
+def test_a_model_call_that_only_repeats_two_different_calls_is_avoidable_once():
+    def trace(*, extra: bool):
+        b = TraceBuilder("t")
+        with b.agent_run("a"):
+            for turn in range(2):
+                b.llm("a", input_tokens=100, output_tokens=10)
+                b.tool("a", "read", {"path": "x"}, result="X")
+                b.tool("a", "read", {"path": "y"}, result="Y")
+                if extra and turn:
+                    b.tool("a", "read", {"path": "z"}, result="Z")
+            b.llm("a", input_tokens=100, output_tokens=10)
+        return analyze(b)
+
+    both = trace(extra=False)
+    assert len(by_rule(both, "AEI-003")) == 2
+    assert both.avoidable.input_tokens == 100
+    assert sum(f.tokens["estimated_avoidable"]["input_tokens"] for f in by_rule(both, "AEI-003")) == 100
+    assert trace(extra=True).avoidable.input_tokens == 0  # it also asked for something new
+
+
+def _states(b: TraceBuilder) -> dict[str, str]:
+    return {c["rule_id"]: c["state"] for c in analyze(b).coverage}
+
+
+def test_a_pattern_that_did_not_come_up_is_told_apart_from_one_that_could_not_be_seen():
+    bare, tagged = TraceBuilder("t"), TraceBuilder("t")
+    for b, purpose in ((bare, None), (tagged, "act")):
+        with b.agent_run("a"):
+            b.llm("a", input_tokens=1, output_tokens=1, purpose=purpose)
+    for rule_id in ("AEI-005", "AEI-009", "AEI-011"):
+        assert _states(bare)[rule_id] == "insufficient_telemetry"
+        assert _states(tagged)[rule_id] == "not_applicable"
+    assert _states(bare)["AEI-001"] == "not_applicable"  # nothing failed, so nothing was retried blindly
+
+
+def test_rule_coverage_lists_every_rule():
     b = TraceBuilder("t")
     with b.agent_run("a"):
         b.llm("a", input_tokens=1, output_tokens=1)

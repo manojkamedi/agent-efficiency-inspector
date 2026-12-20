@@ -1,5 +1,15 @@
 # Commands
 
+## claude-code
+
+```text
+agent-efficiency-inspector claude-code [--last N] [--project FOLDER] [--logs FOLDER] [-o FILE] [--config FILE]
+```
+
+Checks the newest Claude Code sessions on this computer (default 20). It needs no path. The report starts with where the input cost went, then what to change, most expensive first, then what could not be checked. It holds no prompts, tool arguments, results, file names or project folder names.
+
+Exit codes: 0 success, 2 no logs found or none readable.
+
 ## analyze
 
 ```text

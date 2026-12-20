@@ -6,7 +6,7 @@ Status as of 2026-12-20 for version 0.1.0, which is not released yet. Each phase
 |---|---|---|
 | 1. Research and architecture | Standards review, canonical schema, rule definitions, synthetic traces | Done. Research was partly limited (see [research](research/README.md)) |
 | 2. Offline MVP | Ingestion, normalization, graph, initial rules, token accounting, CLI reports | Done |
-| 3. Detection and cost analysis | All twelve rules, confidence scoring, pricing catalog, baseline comparison, remediation | Done |
+| 3. Detection and cost analysis | All thirteen rules, confidence scoring, pricing catalog, baseline comparison, remediation | Done |
 | 4. Live monitoring | OTLP/JSON ingestion, incremental graphs, provisional findings, alerts | Done for OTLP/JSON over HTTP. Protobuf and gRPC are not supported |
 | 5. Developer experience | CLI, dashboard, JSON, Markdown and HTML exports, SKILL.md, CI workflow | Done. CI passes on Ubuntu and Windows with Python 3.10 to 3.12 |
 | 6. Validation and release | Tests, benchmarks, interoperability checks, limitations, docs | Done within the limits stated in [limitations](limitations.md). Adapters are checked on exports captured from the OpenAI Agents SDK and LangGraph and on real Claude Code sessions; plain OpenTelemetry GenAI on hand-modeled fixtures only. AEI-003 is measured on labeled real runs, see [real traces](real-traces.md) |

@@ -7,7 +7,7 @@ agent-efficiency-inspector dashboard ./traces/ --pricing rates.yaml -o dashboard
 agent-efficiency-inspector analyze trace.json --format html -o report.html      # one trace, same page
 ```
 
-A sample built from the 23 benchmark scenarios is in [`sample/dashboard.html`](sample/dashboard.html). It uses the illustrative benchmark rates and synthetic traces.
+A sample built from the 25 benchmark scenarios is in [`sample/dashboard.html`](sample/dashboard.html). It uses the illustrative benchmark rates and synthetic traces.
 
 ## What it shows
 

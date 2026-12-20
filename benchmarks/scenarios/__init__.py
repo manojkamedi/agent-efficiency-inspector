@@ -32,4 +32,6 @@ def all_scenarios() -> list[Scenario]:
         basic.incomplete_trace_loop(),
         basic.missing_usage_loop(),
         structural.context_inflation_no_segments(),
+        structural.cache_rebuild_after_pause(),
+        structural.cache_kept_across_short_pauses(),
     ]

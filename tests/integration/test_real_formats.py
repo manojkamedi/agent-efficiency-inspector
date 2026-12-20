@@ -14,6 +14,7 @@ import pytest
 
 from agent_efficiency_inspector.adapters.claude_code import command_is_read_only
 from agent_efficiency_inspector.analysis import TraceAnalysis, analyze_path
+from agent_efficiency_inspector.reporting import build_report
 from tests.helpers import by_rule
 
 CAPTURED = Path(__file__).parents[1] / "fixtures" / "captured"
@@ -41,6 +42,7 @@ class Session:
         self.lines: list[dict[str, Any]] = []
         self.agent_id = agent_id
         self.messages = 0
+        self.writes_final_usage = True
 
     def line(self, **fields: Any) -> None:
         base: dict[str, Any] = {
@@ -71,6 +73,7 @@ class Session:
                 "output_tokens": 50 if position == len(blocks) else 1,
             }
             message = {"id": f"msg_{self.messages}", "role": "assistant", "model": "claude-x", "content": [block], "usage": usage}
+            message["stop_reason"] = "tool_use" if position == len(blocks) and self.writes_final_usage else None
             self.line(type="assistant", message=message)
 
     def write(self, path: Path) -> Path:
@@ -94,6 +97,17 @@ def test_usage_repeated_on_every_line_is_counted_once(tmp_path):
     (call,) = s.analyze(tmp_path).ctx.llm_calls
     assert (call.input_tokens, call.cached_input_tokens, call.cache_write_input_tokens) == (1000, 900, 90)
     assert call.output_tokens == 50
+
+
+def test_an_output_count_that_was_never_finished_is_unknown_not_small(tmp_path):
+    s = Session()
+    s.writes_final_usage = False
+    s.says("go")
+    s.call(*READ)
+    analysis = s.analyze(tmp_path)
+    (call,) = analysis.ctx.llm_calls
+    assert call.output_tokens is None and call.input_tokens == 1000
+    assert analysis.totals.calls_missing_output == 1 and not analysis.totals.complete
 
 
 def test_reading_an_unchanged_file_again_is_found(tmp_path):
@@ -156,6 +170,21 @@ def test_polling_and_declined_calls_are_not_waste(tmp_path):
     assert not by_rule(s.analyze(tmp_path), "AEI-003")
 
 
+@pytest.mark.parametrize("tool", ["Write", "mcp__board__post"])
+def test_a_tool_that_changes_something_and_says_ok(tmp_path, tool):
+    """The same change made twice in a row is reported. With anything else in between it is not."""
+    arguments = {"file_path": "/p/a.py", "content": "x"}
+    twice, between = Session(), Session()
+    for s in (twice, between):
+        s.says("go")
+        s.call(tool, arguments, "ok")
+        if s is between:
+            s.call("Bash", {"command": "npm test"}, "1 failed")
+        s.call(tool, arguments, "ok")
+    assert len(by_rule(twice.analyze(tmp_path), "AEI-003")) == 1
+    assert not by_rule(between.analyze(tmp_path), "AEI-003")
+
+
 def test_api_errors_are_transport_retries_of_the_next_call(tmp_path):
     s = Session()
     s.says("go")
@@ -166,6 +195,90 @@ def test_api_errors_are_transport_retries_of_the_next_call(tmp_path):
     (finding,) = by_rule(analysis, "AEI-012")
     assert "3 hidden" in finding.summary
     assert len(analysis.ctx.llm_calls) == 1
+
+
+def _ended(analysis: TraceAnalysis) -> str | None:
+    end = build_report(analysis)["execution_overview"]["errors"]["ended_on_error"]
+    return end["error_type"] if end else None
+
+
+def _api_error_reply(s: Session, text: str, error: str) -> None:
+    message = {"id": "x", "role": "assistant", "model": "<synthetic>", "content": [{"type": "text", "text": text}]}
+    s.line(type="assistant", isApiErrorMessage=True, error=error, uuid=f"u{len(s.lines)}", message=message)
+
+
+def test_a_session_that_dies_while_retrying_reports_every_attempt(tmp_path):
+    s = Session()
+    s.says("go")
+    s.call(*READ)
+    for attempt in (1, 2, 3):
+        s.line(type="system", subtype="api_error", retryAttempt=attempt, error={"status": 529, "type": "overloaded_error"})
+    analysis = s.analyze(tmp_path)
+    assert _ended(analysis) == "overloaded_error"
+    errors = build_report(analysis)["execution_overview"]["errors"]
+    assert errors["failed_spans"] == 3
+    assert len(analysis.ctx.llm_calls) == 1 and analysis.totals.complete
+    assert not analysis.actionable_findings  # an outage is not the agent's waste
+
+
+@pytest.mark.parametrize(
+    ("text", "error", "expected"),
+    [
+        ('API Error: 500 {"message":"secret"}', "unknown", "http_500"),
+        ("You've hit your limit", "rate_limit", "rate_limit"),
+        ("secret words", "secret words", "api_error"),
+    ],
+)
+def test_a_session_that_ends_on_an_api_error_message_says_so(tmp_path, text, error, expected):
+    s = Session()
+    s.says("go")
+    s.call(*READ)
+    _api_error_reply(s, text, error)
+    analysis = s.analyze(tmp_path)
+    assert _ended(analysis) == expected
+    assert "secret" not in json.dumps(build_report(analysis), default=str)
+
+
+def test_an_api_error_that_the_session_recovered_from_is_not_its_end(tmp_path):
+    s = Session()
+    s.says("go")
+    _api_error_reply(s, "API Error: 500", "unknown")
+    s.says("again")
+    s.call(*READ)
+    analysis = s.analyze(tmp_path)
+    assert _ended(analysis) is None
+    assert build_report(analysis)["execution_overview"]["errors"]["failed_spans"] == 1
+
+
+def test_a_failed_helper_does_not_mean_the_session_failed(tmp_path):
+    main = Session()
+    main.says("go")
+    main.call(*READ)
+    helper = Session("aprompt_suggestion-1")
+    for _ in range(6):
+        helper.says("Suggest")
+    _api_error_reply(helper, "API Error: 400", "unknown")
+    helper.write(tmp_path / "s-1" / "subagents" / "agent-aprompt_suggestion-1.jsonl")
+    assert _ended(main.analyze(tmp_path)) is None
+
+
+@pytest.mark.parametrize(("kind", "expired"), [("ephemeral_5m_input_tokens", 1), ("ephemeral_1h_input_tokens", 0)])
+@pytest.mark.parametrize("compacted", [False, True])
+def test_the_cache_lifetime_and_compactions_are_read_from_the_log(tmp_path, kind, expired, compacted):
+    s = Session()
+    s.says("go")
+    for index, (minute, read, write) in enumerate([("00", 0, 50_000), ("30", 0, 51_000)]):
+        if index and compacted:
+            s.line(type="system", subtype="compact_boundary", timestamp="2026-12-01T10:30:00.000Z")
+        usage = {
+            "input_tokens": 5, "cache_read_input_tokens": read, "cache_creation_input_tokens": write,
+            "cache_creation": {kind: write}, "output_tokens": 9,
+        }
+        message = {"id": f"m{index}", "model": "claude-x", "stop_reason": "end_turn", "content": [{"type": "text", "text": "x"}], "usage": usage}
+        s.line(type="user", message={"role": "user", "content": "more"}, timestamp=f"2026-12-01T10:{minute}:01.000Z")
+        s.line(type="assistant", message=message, timestamp=f"2026-12-01T10:{minute}:05.000Z")
+    found = by_rule(s.analyze(tmp_path), "AEI-013")
+    assert [f.metrics["after_cache_expired"] for f in found] == ([] if compacted else [expired])
 
 
 def test_a_subagent_joins_the_session_that_started_it(tmp_path):
@@ -182,6 +295,77 @@ def test_a_subagent_joins_the_session_that_started_it(tmp_path):
         assert len(analysis.ctx.llm_calls) == 2
         (delegation,) = analysis.ctx.delegations
         assert delegation.child_run_span_id == "run-abc"
+
+
+@pytest.mark.parametrize(
+    ("ids", "prompt"),
+    [
+        (["aprompt_suggestion-1", "aprompt_suggestion-2", "aprompt_suggestion-3"], "Suggest the next step"),
+        (["a1", "a2", "a3"], "Warmup"),
+    ],
+)
+def test_helpers_that_claude_code_starts_for_itself_are_not_delegations(tmp_path, ids, prompt):
+    main = Session()
+    main.says("go")
+    main.call(*READ)
+    for agent_id in ids:
+        helper = Session(agent_id)
+        helper.says(prompt)
+        helper.messages = 1
+        helper.reply([{"type": "text", "text": "ok"}])
+        helper.write(tmp_path / "s-1" / "subagents" / f"agent-{agent_id}.jsonl")
+    analysis = main.analyze(tmp_path)
+    assert not by_rule(analysis, "AEI-006", include_insufficient=True)
+    assert len(analysis.ctx.llm_calls) == 4  # their tokens still count
+    assert analysis.totals.input_tokens == 4000
+
+
+def test_the_same_task_given_to_three_subagents_is_still_found(tmp_path):
+    main = Session()
+    main.says("go")
+    for agent_id in ("a1", "a2", "a3"):
+        main.call("Agent", {"subagent_type": "explorer", "prompt": "Warmup"}, "same", toolUseResult={"agentId": agent_id})
+        sub = Session(agent_id)
+        sub.says("Warmup")
+        sub.messages = 1
+        sub.reply([{"type": "text", "text": "ok"}])
+        sub.write(tmp_path / "s-1" / "subagents" / f"agent-{agent_id}.jsonl")
+    analysis = main.analyze(tmp_path)
+    assert len(analysis.ctx.delegations) == 3
+    assert len(by_rule(analysis, "AEI-006")) == 1
+
+
+def test_subagents_that_a_workflow_started_belong_to_the_session(tmp_path):
+    main = Session()
+    main.says("go")
+    main.call(*READ)
+    main.write(tmp_path / "s-1.jsonl")
+    for agent_id in ("w1", "w2", "w3"):
+        sub = Session(agent_id)
+        sub.says(f"task {agent_id}")
+        sub.call(*READ)
+        sub.write(tmp_path / "s-1" / "subagents" / "workflows" / "wf_1" / f"agent-{agent_id}.jsonl")
+    for path in (tmp_path / "s-1.jsonl", tmp_path):
+        (analysis,) = analyze_path(path).analyses
+        assert analysis.trace_id == "s-1" and len(analysis.ctx.llm_calls) == 4
+        assert not analysis.actionable_findings  # each agent read the file once
+
+
+def test_a_workflow_that_starts_agents_with_one_prompt_is_not_repeated_delegation(tmp_path):
+    """The log does not say who started them, so it cannot show one agent handing out a task again."""
+    main = Session()
+    main.says("go")
+    main.call(*READ)
+    for agent_id in ("w1", "w2", "w3", "w4"):
+        sub = Session(agent_id)
+        sub.says("Follow the instructions in your task file")
+        sub.messages = 1
+        sub.reply([{"type": "text", "text": "ok"}])
+        sub.write(tmp_path / "s-1" / "subagents" / "workflows" / "wf_1" / f"agent-{agent_id}.jsonl")
+    analysis = main.analyze(tmp_path)
+    assert not by_rule(analysis, "AEI-006", include_insufficient=True)
+    assert analysis.avoidable.total_tokens == 0
+    assert analysis.totals.input_tokens == 5000
 
 
 def test_a_scan_that_starts_inside_the_session_folder_reads_the_subagents(tmp_path, monkeypatch):

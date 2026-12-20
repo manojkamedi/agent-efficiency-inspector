@@ -1,0 +1,32 @@
+{
+  "scenario": "cache_rebuild_after_pause",
+  "description": "A 60,000-token conversation is left idle twice for longer than the 5-minute cache lifetime, so it is processed again in full twice.",
+  "category": "positive",
+  "trace_file": "cache_rebuild_after_pause.json",
+  "expected_findings": [
+    {
+      "rule_id": "AEI-013",
+      "status": "confirmed",
+      "span_ids": [
+        "llm006",
+        "llm012"
+      ],
+      "note": "cached one call earlier, nothing read from the cache now"
+    }
+  ],
+  "expected_insufficient_evidence": [],
+  "tolerated_rules": [],
+  "task_success": false,
+  "trace_complete": true,
+  "tokens": {
+    "input_tokens": 390000,
+    "output_tokens": 2400,
+    "cached_input_tokens": 190000,
+    "llm_requests": 6,
+    "tool_calls": 0
+  },
+  "cost": {
+    "currency": "USD",
+    "actual": 0.5142
+  }
+}
