@@ -756,6 +756,26 @@ def test_incomplete_trace_findings_are_provisional_never_confirmed():
     assert analysis.completeness.complete is False
 
 
+def test_a_model_call_that_only_repeats_two_different_calls_is_avoidable_once():
+    def trace(*, extra: bool):
+        b = TraceBuilder("t")
+        with b.agent_run("a"):
+            for turn in range(2):
+                b.llm("a", input_tokens=100, output_tokens=10)
+                b.tool("a", "read", {"path": "x"}, result="X")
+                b.tool("a", "read", {"path": "y"}, result="Y")
+                if extra and turn:
+                    b.tool("a", "read", {"path": "z"}, result="Z")
+            b.llm("a", input_tokens=100, output_tokens=10)
+        return analyze(b)
+
+    both = trace(extra=False)
+    assert len(by_rule(both, "AEI-003")) == 2
+    assert both.avoidable.input_tokens == 100
+    assert sum(f.tokens["estimated_avoidable"]["input_tokens"] for f in by_rule(both, "AEI-003")) == 100
+    assert trace(extra=True).avoidable.input_tokens == 0  # it also asked for something new
+
+
 def _states(b: TraceBuilder) -> dict[str, str]:
     return {c["rule_id"]: c["state"] for c in analyze(b).coverage}
 

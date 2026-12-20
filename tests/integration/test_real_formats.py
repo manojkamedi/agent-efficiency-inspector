@@ -170,6 +170,21 @@ def test_polling_and_declined_calls_are_not_waste(tmp_path):
     assert not by_rule(s.analyze(tmp_path), "AEI-003")
 
 
+@pytest.mark.parametrize("tool", ["Write", "mcp__board__post"])
+def test_a_tool_that_changes_something_and_says_ok(tmp_path, tool):
+    """The same change made twice in a row is reported. With anything else in between it is not."""
+    arguments = {"file_path": "/p/a.py", "content": "x"}
+    twice, between = Session(), Session()
+    for s in (twice, between):
+        s.says("go")
+        s.call(tool, arguments, "ok")
+        if s is between:
+            s.call("Bash", {"command": "npm test"}, "1 failed")
+        s.call(tool, arguments, "ok")
+    assert len(by_rule(twice.analyze(tmp_path), "AEI-003")) == 1
+    assert not by_rule(between.analyze(tmp_path), "AEI-003")
+
+
 def test_api_errors_are_transport_retries_of_the_next_call(tmp_path):
     s = Session()
     s.says("go")
