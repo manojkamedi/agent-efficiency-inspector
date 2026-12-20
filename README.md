@@ -51,7 +51,7 @@ Shares are estimates of input cost at Anthropic's list prices of 2026-12-20. On 
 subscription they count toward your limits. Read from this computer only; nothing was sent.
 ```
 
-This output is from three invented sessions. On real ones, expect less: on the maintainer's own 91 sessions it found 20 things, together about 2 to 3% of the input cost ([details](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/real-traces.md)).
+This output is from three invented sessions. On real ones, expect less: on the maintainer's own 91 sessions it found 20 things, together under 3% of the input cost ([details](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/real-traces.md)).
 
 ```bash
 agent-efficiency-inspector claude-code --last 50        # more than the newest 20 sessions

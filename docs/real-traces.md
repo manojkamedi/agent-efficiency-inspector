@@ -77,8 +77,9 @@ Measured on 2026-12-20 on every session then on the maintainer's laptop. Only ro
 | Avoidable tokens | 196,000 |
 | Cache rebuilds | 15, 10 of them after the cache had expired |
 | Tokens cached again | 4,110,000 |
-| Share of input cost due to rebuilds (estimate) | 2 to 3% |
-| Share of input cost due to cached reads (estimate) | 58 to 69% |
+| Share of input cost due to rebuilds (estimate) | 2.7% |
+| Share of input cost due to cached reads (estimate) | 60% |
+| Sessions that ended on a usage limit | 4 |
 
 | Rule | Findings | Sessions | Avoidable tokens |
 |---|---|---|---|
@@ -94,10 +95,8 @@ What the findings were worth, judged from facts about each one (time, size, what
 
 - **Repeated calls (AEI-003):** two repeated reads were real but small waste. Two identical edits, each pair sent in one reply, cost no extra model call and were not worth reporting. One repeated command could not be judged.
 - **Hidden retries (AEI-012):** Claude Code retried a failed API request nine times. True, but nothing the user could change.
-- **Cache rebuilds (AEI-013):** ten of fifteen followed a break of more than an hour. The cause of the other five is unknown. Compared with the 25% above, 2 to 3% shows how much this depends on the way a person works.
+- **Cache rebuilds (AEI-013):** ten of fifteen followed a break of more than an hour. The cause of the other five is unknown. Compared with the 25% above, 2.7% shows how much this depends on the way a person works.
 - **A bug this exposed:** an earlier run reported 86 million avoidable tokens. Almost all came from two false "agent ping-pong" findings about agents that a workflow had started. That was fixed, with a test, before the table above was made.
-
-The two cost shares are ranges because they were worked out from totals per session, which do not say how long the cache was kept.
 
 **Read this with care.** These are one person's sessions, judged by the project itself. They show that the tool runs on real logs, and how little it found. They do not measure precision or recall, and they do not show that the rest was free of waste.
 
