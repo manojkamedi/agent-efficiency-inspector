@@ -4,7 +4,8 @@ How the records map:
 
 * one ``assistant`` message is one LLM call. Claude Code writes a line per content block and
   repeats ``message.id`` and ``usage`` on each, so lines are folded by message id. Early lines
-  can carry an unfinished ``output_tokens``; the last line has the final one.
+  can carry an unfinished ``output_tokens``; the last line has the final one. Some releases never
+  wrote the final one: ``stop_reason`` stays null on every line, and the count is then unknown.
 * each ``tool_use`` block is a tool call, closed by the ``tool_result`` with the same id.
 * ``Agent`` (formerly ``Task``) calls are delegations. The subagent's own transcript lives in
   ``<session>/subagents/agent-*.jsonl`` and is joined through ``toolUseResult.agentId``.
@@ -212,6 +213,8 @@ class ClaudeCodeAdapter(Adapter):
                     target = spawner.calls.get(parent or "", {}).get("target_agent_name")
                     run.raw["agent_name"] = target or run.raw["agent_name"]
         for event in events:
+            if event.pop("unfinished", False) and "usage" in event:
+                event["usage"].pop("output_tokens", None)
             yield {k: v for k, v in event.items() if v is not None}
 
     @staticmethod
@@ -260,6 +263,8 @@ class ClaudeCodeAdapter(Adapter):
         call["end_timestamp"] = record["timestamp"]
         if isinstance(message.get("usage"), Mapping):
             call["usage"] = dict(message["usage"])
+        if "stop_reason" in message:
+            call["unfinished"] = message["stop_reason"] is None and call.get("unfinished", True)
         for block in _blocks(record):
             if block.get("type") == "text":
                 call["output_text"] = call.get("output_text", "") + str(block.get("text", ""))

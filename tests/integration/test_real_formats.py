@@ -42,6 +42,7 @@ class Session:
         self.lines: list[dict[str, Any]] = []
         self.agent_id = agent_id
         self.messages = 0
+        self.writes_final_usage = True
 
     def line(self, **fields: Any) -> None:
         base: dict[str, Any] = {
@@ -72,6 +73,7 @@ class Session:
                 "output_tokens": 50 if position == len(blocks) else 1,
             }
             message = {"id": f"msg_{self.messages}", "role": "assistant", "model": "claude-x", "content": [block], "usage": usage}
+            message["stop_reason"] = "tool_use" if position == len(blocks) and self.writes_final_usage else None
             self.line(type="assistant", message=message)
 
     def write(self, path: Path) -> Path:
@@ -95,6 +97,17 @@ def test_usage_repeated_on_every_line_is_counted_once(tmp_path):
     (call,) = s.analyze(tmp_path).ctx.llm_calls
     assert (call.input_tokens, call.cached_input_tokens, call.cache_write_input_tokens) == (1000, 900, 90)
     assert call.output_tokens == 50
+
+
+def test_an_output_count_that_was_never_finished_is_unknown_not_small(tmp_path):
+    s = Session()
+    s.writes_final_usage = False
+    s.says("go")
+    s.call(*READ)
+    analysis = s.analyze(tmp_path)
+    (call,) = analysis.ctx.llm_calls
+    assert call.output_tokens is None and call.input_tokens == 1000
+    assert analysis.totals.calls_missing_output == 1 and not analysis.totals.complete
 
 
 def test_reading_an_unchanged_file_again_is_found(tmp_path):
