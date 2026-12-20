@@ -35,6 +35,7 @@ What it finds, by kind of redundancy in the revised labels:
 - **The two label sets mostly cover the same runs**, so they are not two independent tests.
 - **Only AEI-003 is tested.** The runs have one agent and no retries, subagents or planning spans, so this says nothing about the other twelve rules.
 - The authors drafted the first labels with a heuristic before people refined them. Exact repeats are easy for a heuristic, which may favor this tool.
+- **Another tool scores about the same.** [Clew](https://github.com/JEONSEWON/Clew-by-Custos/blob/main/docs/REDUNDANCY_BENCH.md) reports precision 0.826, recall 0.157 and F1 0.264 on the same 196 runs of the first release, against 0.844, 0.165 and 0.275 here. It fixed its settings before it saw the data; this project changed a default because of it. The difference is too small to call this tool more accurate.
 - The counts are over all steps (micro average) and come from this repository's scorer, not the benchmark's `evaluate.py`. The paper averages over domains, so its numbers are not directly comparable.
 
 ## Claude Code sessions
