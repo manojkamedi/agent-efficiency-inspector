@@ -335,6 +335,22 @@ def test_the_same_task_given_to_three_subagents_is_still_found(tmp_path):
     assert len(by_rule(analysis, "AEI-006")) == 1
 
 
+def test_subagents_that_a_workflow_started_belong_to_the_session(tmp_path):
+    main = Session()
+    main.says("go")
+    main.call(*READ)
+    main.write(tmp_path / "s-1.jsonl")
+    for agent_id in ("w1", "w2", "w3"):
+        sub = Session(agent_id)
+        sub.says(f"task {agent_id}")
+        sub.call(*READ)
+        sub.write(tmp_path / "s-1" / "subagents" / "workflows" / "wf_1" / f"agent-{agent_id}.jsonl")
+    for path in (tmp_path / "s-1.jsonl", tmp_path):
+        (analysis,) = analyze_path(path).analyses
+        assert analysis.trace_id == "s-1" and len(analysis.ctx.llm_calls) == 4
+        assert not analysis.actionable_findings  # each agent read the file once
+
+
 def test_a_scan_that_starts_inside_the_session_folder_reads_the_subagents(tmp_path, monkeypatch):
     Session().write(tmp_path / "s-1.jsonl")
     sub = Session("abc")

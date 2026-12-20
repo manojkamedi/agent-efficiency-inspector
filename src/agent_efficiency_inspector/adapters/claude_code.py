@@ -8,7 +8,8 @@ How the records map:
   wrote the final one: ``stop_reason`` stays null on every line, and the count is then unknown.
 * each ``tool_use`` block is a tool call, closed by the ``tool_result`` with the same id.
 * ``Agent`` (formerly ``Task``) calls are delegations. The subagent's own transcript lives in
-  ``<session>/subagents/agent-*.jsonl`` and is joined through ``toolUseResult.agentId``.
+  ``<session>/subagents/agent-*.jsonl`` and is joined through ``toolUseResult.agentId``. Agents
+  that a workflow starts are kept in folders below that one and are joined to the session itself.
 * agents that Claude Code starts for itself (suggesting your next prompt, warming up, compacting)
   are marked ``background_run``. Their tokens count, but nobody delegated work to them.
 * ``system`` / ``api_error`` records are transport retries beneath the next LLM call. If no call
@@ -158,15 +159,17 @@ class ClaudeCodeAdapter(Adapter):
 
     # ---- files ------------------------------------------------------------------------
     def companion_files(self, path: Path) -> list[Path]:
-        return sorted((path.with_suffix("") / "subagents").glob("agent-*.jsonl"))
+        return sorted((path.with_suffix("") / "subagents").rglob("agent-*.jsonl"))
 
     def is_companion(self, path: Path, root: Path) -> bool:
-        session = path.parent.parent
+        if not (path.name.startswith("agent-") and path.suffix == ".jsonl"):
+            return False
         # A scan that starts inside the session's folder never reaches the session file itself.
-        return (
-            path.parent.name == "subagents"
-            and root in session.parents
-            and session.with_name(session.name + ".jsonl").is_file()
+        return any(
+            folder.name == "subagents"
+            and root in folder.parent.parents
+            and folder.parent.with_name(folder.parent.name + ".jsonl").is_file()
+            for folder in path.parents
         )
 
     # ---- records ----------------------------------------------------------------------
