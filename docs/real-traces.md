@@ -47,6 +47,58 @@ The adapter was run on the 11 sanitized real sessions in [claude-code-sessions](
 - **Tokens:** a transcript repeats the usage of a reply on every line it takes up. Adding up the lines gives between 1.0 and 2.5 times the input tokens that the adapter counts. In `hook-trace-denial-and-stop-ladder` that sum (993,889) is larger than what Claude Code itself recorded for the session.
 - **Not in the transcript:** in all seven sessions that end with Claude Code's own totals, these are higher than the adapter's. The transcript seems to leave out some requests, for example for titles. Treat the token count of a session as a lower bound.
 
+### More public sessions
+
+On 2026-12-20 the tool was run on 4,427 sessions with at least five tool calls from four openly licensed repositories: 68,234 model calls and 105,165 tool calls. They have no labels, so the findings were checked against the raw logs.
+
+| Sessions | Number | Repeated calls (AEI-003) | Cache rebuilds (AEI-013) | Rebuild share of input cost |
+|---|---|---|---|---|
+| [rlibc-x](https://github.com/winksaville/rlibc-x) (`9f23538`), everyday work | 46 | 0 | 210 | about 24% |
+| [erdos-ai](https://github.com/ryantuck/erdos-ai) (`8c15e5b`), mostly scripted | 4,127 | 151 | 23 | under 1% |
+| [ssc-2026-ai-llm-demo](https://github.com/joshspeagle/ssc-2026-ai-llm-demo) (`cee1a71`) | 1 | 0 | 3 | about 16% |
+| [coding-agents-myths](https://github.com/irinanazarova/coding-agents-myths) (`53dcc9f`), benchmark runs | 253 | 0 | 0 | 0% |
+
+- **Repeated calls:** a script confirmed all 151 as exact repeats with an unchanged result, and about 20 were read in context. 106 of them are a second look just before an edit or a write, which many people would call normal. All come from one author's project.
+- **Cache rebuilds:** for 234 of the 237 first flagged, the raw usage shows that the cached tokens had dropped. The other three could not be matched to a log file, and one that belonged to Claude Code itself is no longer reported.
+- **False alarms fixed:** six "agent ping-pong" findings were about helpers that Claude Code starts for itself.
+- **Cost shares** are estimates from API price ratios: a cached read at 0.1 of the input price, a cache write at 1.25 (five minutes) or 2 (one hour).
+
+### The maintainer's own sessions
+
+Measured on 2026-12-20 on every session then on the maintainer's laptop. Only rounded totals are published. The logs are private, so nobody else can check these numbers.
+
+| Measure | Value |
+|---|---|
+| Sessions | 91 |
+| Model calls | 14,700 |
+| Input tokens | 4,080,000,000 |
+| Read from the cache | 98.4% |
+| Sessions with a finding | 18 |
+| Avoidable tokens | 196,000 |
+| Cache rebuilds | 15, 10 of them after the cache had expired |
+| Tokens cached again | 4,110,000 |
+| Share of input cost due to rebuilds (estimate) | 1.4% |
+| Share of input cost due to cached reads (estimate) | 78% |
+
+| Rule | Findings | Sessions | Avoidable tokens |
+|---|---|---|---|
+| AEI-003 | 5 | 5 | 196,000 |
+| AEI-012 | 1 | 1 | 0 |
+| AEI-013 | 14 | 13 | 0 |
+
+Repeated calls by tool: Bash 1, Edit 2, Read 2.
+
+Rules that never had anything to check: AEI-001, AEI-004, AEI-005, AEI-008, AEI-009, AEI-010, AEI-011.
+
+What the findings were worth, judged from facts about each one (time, size, what happened in between), not from the content:
+
+- **Repeated calls (AEI-003):** two repeated reads were real but small waste. Two identical edits, each pair sent in one reply, cost no extra model call and were not worth reporting. One repeated command could not be judged.
+- **Hidden retries (AEI-012):** Claude Code retried a failed API request nine times. True, but nothing the user could change.
+- **Cache rebuilds (AEI-013):** ten of fifteen followed a break of more than an hour. The cause of the other five is unknown. Compared with the 24% above, 1.4% shows how much this depends on the way a person works.
+- **A bug this exposed:** an earlier run reported 86 million avoidable tokens. Almost all came from two false "agent ping-pong" findings about agents that a workflow had started. That was fixed, with a test, before the table above was made.
+
+**Read this with care.** These are one person's sessions, judged by the project itself. They show that the tool runs on real logs, and how little it found. They do not measure precision or recall, and they do not show that the rest was free of waste.
+
 ## Framework exports
 
 `tests/fixtures/captured` holds exports of the OpenAI Agents SDK and of LangGraph, with a local scripted model that asks for the same thing three times. They exposed two problems that the hand-written fixtures had hidden: the loop in LangGraph was missed, and the Responses API spans carry no model name.

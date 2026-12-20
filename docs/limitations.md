@@ -39,7 +39,7 @@ What is implemented and tested, what is partial, what is only planned. Nothing i
 | OTLP/JSON with OpenTelemetry GenAI conventions | Implemented | a fixture modeled on the published conventions, not a live exporter |
 | OpenInference attributes over OTLP/JSON | Implemented | exports captured from LangGraph 1.3.5 and openai-agents 0.28.0 with a scripted local model |
 | OpenAI Agents SDK trace export | Implemented | openai-agents 0.28.0. Live, with a Claude model through LiteLLM: `generation` spans, handoffs and errors (`tests/fixtures/openai_agents_live`). With a scripted local model: `generation` and `response` spans (`tests/fixtures/captured`). No run against OpenAI's own API has been captured. Response spans carry no model name, so they cannot be priced unless the trace processor adds it |
-| Claude Code sessions | Implemented | 11 sanitized real sessions, versions 2.1.150 to 2.1.301. The format is not a documented interface. Requests that Claude Code leaves out of the transcript cannot be counted, see [real traces](real-traces.md). About versions 2.1.9 to 2.1.56 rarely recorded the final output count, so it is reported as unknown. Retried API requests appear only if the version logged them |
+| Claude Code sessions | Implemented | 11 sanitized real sessions (versions 2.1.150 to 2.1.301), 4,427 other public sessions and 91 private ones. The format is not a documented interface. Requests that Claude Code leaves out of the transcript cannot be counted, see [real traces](real-traces.md). About versions 2.1.9 to 2.1.56 rarely recorded the final output count, so it is reported as unknown. Retried API requests appear only if the version logged them |
 | Python SDK emitter | Implemented | tests |
 | JavaScript emitter | Implemented | tests that run Node and check fingerprint parity with Python for ASCII input |
 | OTLP over protobuf | **Not supported** | requests get HTTP 415 with instructions |
@@ -69,4 +69,4 @@ The standards were read from their official pages on 2026-11-09, but not every p
 
 ## Not measured
 
-Memory use, behaviour at scale (millions of spans), accuracy of any rule except AEI-003 on real traces, cross-framework interoperability beyond the fixtures above.
+Memory use, behaviour at scale (millions of spans), accuracy of any rule except AEI-003 on labeled real traces (AEI-006, AEI-012 and AEI-013 were only [reviewed on unlabeled sessions](real-traces.md#claude-code-sessions)), cross-framework interoperability beyond the fixtures above.
