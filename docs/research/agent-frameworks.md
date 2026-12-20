@@ -1,6 +1,6 @@
 # Agent frameworks
 
-Researched 2026-11-09. Only the OpenAI Agents SDK has an adapter. The others are listed with what was learned and what is still unknown.
+Researched 2026-11-09, status updated 2026-12-20. Of these four, only the OpenAI Agents SDK has an adapter. LangGraph works through OpenInference. The others are listed with what was learned and what is still unknown.
 
 ## OpenAI Agents SDK (adapter implemented)
 
@@ -8,11 +8,13 @@ Researched 2026-11-09. Only the OpenAI Agents SDK has an adapter. The others are
 
 Mapping in `adapters/openai_agents.py`: `agent` to `agent_run`, `generation` and `response` to `llm_call`, `function` to `tool_call`, `handoff` to `delegation` (from-agent to to-agent), `group_id` to `session_id`, `workflow_name` to `workflow_id`.
 
-**Not verified:** the contents of `span_data` (a `usage` object for generations, `from_agent` and `to_agent` for handoffs, `input` and `output` for functions) and the span's own `id`. The adapter uses these field names from prior knowledge of the SDK's public classes. The tested trace is hand-built. Run it against a real export before relying on it.
+**Not verified by the documentation:** the contents of `span_data` (a `usage` object for generations, `from_agent` and `to_agent` for handoffs, `input` and `output` for functions) and the span's own `id`. The adapter uses these field names from prior knowledge of the SDK's public classes. They have since been checked against exports captured from openai-agents 0.28.0, see [the integration page](../../integrations/openai_agents/README.md). No run against OpenAI's own API has been captured.
 
 **Gap:** a handoff span carries no task text, so a repeated handoff has no task fingerprint. AEI-006 reports insufficient evidence for repeated handoffs unless you add a task fingerprint (for example from the child agent's input) in a processor.
 
-## LangGraph (planned)
+## LangGraph (through OpenInference)
+
+Since this research, an export captured from LangGraph 1.3.5 has been tested through [OpenInference](../../integrations/langgraph/README.md). There is no adapter of its own. The notes below are from 2026-11-09.
 
 The documentation page fetched returned only a redirect. The GenAI conventions page does say `invoke_workflow` fits an application-defined graph such as a LangGraph `StateGraph`. From prior knowledge, unverified here: callbacks (shared with LangChain), `astream_events`, stream modes, `recursion_limit` raising `GraphRecursionError`, and per-node `RetryPolicy`. A node retry policy is relevant to AEI-001 and AEI-007.
 
