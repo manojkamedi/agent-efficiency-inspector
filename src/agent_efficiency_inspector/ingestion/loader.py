@@ -16,6 +16,7 @@ from .pipeline import EventPipeline, TraceBundle
 
 log = logging.getLogger(__name__)
 TRACE_SUFFIXES = (".json", ".jsonl", ".ndjson")
+UNFINISHED_LINE = "the last line is unfinished and was skipped; the file may still be being written"
 
 
 class IngestError(Exception):
@@ -32,29 +33,32 @@ class IngestResult:
 
 def read_documents(path: Path, quality: DataQuality) -> Any:
     """Parse a file into one JSON document, or a list of documents for JSONL."""
-    try:
-        text = path.read_text(encoding="utf-8-sig")
-    except UnicodeDecodeError:
-        raise IngestError(f"{path}: not valid UTF-8") from None
-    suffix = path.suffix.lower()
-    if suffix not in (".jsonl", ".ndjson"):
+    if path.suffix.lower() not in (".jsonl", ".ndjson"):
         try:
-            return json.loads(text)
+            return json.loads(path.read_text(encoding="utf-8-sig"))
+        except UnicodeDecodeError:
+            raise IngestError(f"{path}: not valid UTF-8") from None
         except (ValueError, RecursionError):
             pass  # may be JSONL saved with a .json extension
     docs: list[Any] = []
-    # Not splitlines(): it also breaks at U+2028 and others, which JSON strings may contain.
-    for number, line in enumerate(text.split("\n"), start=1):
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            docs.append(json.loads(line))
-        except (ValueError, RecursionError):
-            quality.invalid_events += 1
-            quality.note(f"invalid JSON on line {number} skipped")
+    undecodable = False
+    # Line by line, because a log can be larger than memory allows twice. Bytes split only at "\n":
+    # text mode would also break at U+2028 and others, which JSON strings may contain.
+    with path.open("rb") as lines:
+        for number, line in enumerate(lines, start=1):
+            if not line.strip():
+                continue
+            try:
+                docs.append(json.loads(line.decode("utf-8-sig" if number == 1 else "utf-8")))
+            except (ValueError, RecursionError) as exc:
+                undecodable = undecodable or isinstance(exc, UnicodeDecodeError)
+                if not line.endswith(b"\n") and docs:
+                    quality.note(UNFINISHED_LINE)
+                    continue
+                quality.invalid_events += 1
+                quality.note(f"invalid JSON on line {number} skipped")
     if not docs:
-        raise IngestError(f"{path}: no valid JSON found")
+        raise IngestError(f"{path}: not valid UTF-8" if undecodable else f"{path}: no valid JSON found")
     return docs
 
 
@@ -115,10 +119,11 @@ def ingest_path(
     for file_path in iter_trace_files(root):
         try:
             results.append(ingest_file(file_path, pipeline, adapter_name))
-        except IngestError as exc:
-            log_event(log, logging.WARNING, "file skipped", path=str(file_path), reason=str(exc))
+        except (IngestError, OSError) as exc:  # one locked or protected file must not stop the folder
+            reason = str(exc) if isinstance(exc, IngestError) else f"{file_path}: cannot be read ({type(exc).__name__})"
+            log_event(log, logging.WARNING, "file skipped", path=str(file_path), reason=reason)
             skipped = IngestResult(file_path, "unrecognized")
-            skipped.quality.note(f"skipped: {exc}")
+            skipped.quality.note(f"skipped: {reason}")
             results.append(skipped)
     if not results:
         raise IngestError(f"{root}: no .json, .jsonl or .ndjson files found")

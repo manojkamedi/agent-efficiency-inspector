@@ -2,45 +2,79 @@
 
 [![ci](https://github.com/manojkamedi/agent-efficiency-inspector/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/manojkamedi/agent-efficiency-inspector/actions/workflows/ci.yml)
 
-Find out where your AI agents waste tokens, and prove it from the trace.
+See what your Claude Code sessions spend their input tokens on, which repeated work cost you, and what the logs cannot tell.
 
-The inspector reads execution traces from agents (any framework that can export spans or events) and reports retries that change nothing, tools called again for the same answer, work delegated twice, context carried forward that the model already has, and the token and money cost of each. Every finding points at the exact spans, says how sure it is and why, and says how to fix it.
+```bash
+pip install git+https://github.com/manojkamedi/agent-efficiency-inspector
+agent-efficiency-inspector claude-code
+```
 
-It is deterministic. Detection uses hashes, span hierarchy, sliding windows and arithmetic. **No LLM is called to analyze a trace**, and nothing leaves your machine.
+It needs Python 3.10 or newer and no setup. It reads the logs that Claude Code already keeps on your computer, runs without an LLM, and sends nothing anywhere.
+
+```text
+$ agent-efficiency-inspector claude-code
+
+CLAUDE CODE: 3 sessions, 2026-12-01 to 2026-12-03
+
+34% of your input cost was re-reading conversations from the cache. The average model call
+carried 112,954 tokens.
+That is how long sessions work, not waste in itself. Shorter sessions cost less: start a new
+one for unrelated work.
+
+80 model calls, 9.0 million input tokens, 25,600 output tokens.
+Largest: 2026-12-01 10:00, session 3f1c09aa, 81% of the input cost.
+
+WHAT TO CHANGE, most expensive first
+
+  1. Long conversations had to be cached again (AEI-013)
+     1 time in 1 session, about 22% of your input cost.
+     Before a break longer than the cache lifetime (5 minutes or 1 hour), finish the task or
+     run /compact while the cache is still there. Start a new session for unrelated work.
+
+  2. The same call was made again and nothing had changed (AEI-003)
+     2 times (Read 2) in 1 session, about 0.9% of your input cost.
+     Usually the agent looks again at something it already has. A line in CLAUDE.md can
+     help, such as "do not read a file again unless it has changed".
+
+ALSO
+  1 session ended on an error, so the work may be unfinished (rate_limit 1).
+
+COULD NOT CHECK
+  Claude Code's logs do not record what these need: Context replay, Self-correction cycling,
+  Retry multiplication, Unproductive planning, Missing termination, Tool-result
+  amplification.
+  Did not come up: Blind retries, Multi-agent ping-pong, Structured-output retry loops.
+  It also cannot tell whether a step was a good idea. A short list here does not prove that
+  nothing was wasted.
+
+Shares are estimates of input cost at Anthropic's list prices of 2026-12-20. On a
+subscription they count toward your limits. Read from this computer only; nothing was sent.
+```
+
+This output is from three invented sessions. On real ones, expect less: on the maintainer's own 91 sessions it found 20 things, together about 2 to 3% of the input cost ([details](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/real-traces.md)).
+
+```bash
+agent-efficiency-inspector claude-code --last 50        # more than the newest 20 sessions
+agent-efficiency-inspector claude-code --project .      # only sessions started in this folder
+```
+
+It is not on PyPI yet, and it is an alpha release: rules, thresholds and the report format may still change.
+
+## Other agents
+
+The same rules read traces from any framework that can export spans or events, such as [OpenTelemetry, OpenInference and the OpenAI Agents SDK](#getting-traces-in). Each finding names the exact spans, says how sure it is and why, and says how to fix it.
 
 ```text
 $ agent-efficiency-inspector analyze examples/multi_agent_research_loop.json --pricing benchmarks/pricing.yaml
 
-Trace trace-research-loop-001  |  workflow research-workflow  |  framework custom-python
-Agents: orchestrator, research, summarizer
-Duration 24.9 s  |  LLM requests 16  |  tool calls 4  |  spans 41  |  trace complete: yes
-
 DETECTED INEFFICIENCIES (5)
   [HIGH    ] AEI-006  'orchestrator' re-delegated the same task to 'research' 4 times without progress
-  [HIGH    ] AEI-006  'orchestrator' re-delegated the same task to 'summarizer' 4 times without progress
   [MEDIUM  ] AEI-003  'search_docs' repeated 3 time(s) with identical arguments and an unchanged outcome
-  [MEDIUM  ] AEI-004  'orchestrator' resends 78,300 replayed input tokens across 8 calls
-  [MEDIUM  ] AEI-011  'summarize' ran 4 times over the same 5 unchanged source(s)
-
-TOKEN CONSUMPTION
-  observed   input 113,200  output 3,800  cached input 4,200
+  ...
   estimated avoidable   58,440 tokens (50% of observed)  [modeled baseline]
-FINANCIAL IMPACT
-  actual cost USD 0.192756  |  estimated avoidable USD 0.083236 (43%)
 ```
 
-The output above is abridged, and its prices are illustrative values from `benchmarks/pricing.yaml`. The inspector ships no real prices. See [examples/reports/](https://github.com/manojkamedi/agent-efficiency-inspector/tree/main/examples/reports/) for the full text, Markdown and JSON reports.
-
-## Try it on your own Claude Code sessions
-
-Claude Code keeps a transcript of every session on your computer. Point the inspector at that folder, or at one session:
-
-```bash
-agent-efficiency-inspector analyze ~/.claude/projects/ --format html -o sessions.html
-agent-efficiency-inspector analyze ~/.claude/projects/<project>/<session>.jsonl
-```
-
-It counts each model reply once (the transcript repeats its usage on several lines, so adding the lines up gives up to 2.5 times too much), joins subagents to the session that started them, and does not call a test run wasted when a file changed since the last one.
+Abridged, from an invented trace with illustrative prices. [examples/reports/](https://github.com/manojkamedi/agent-efficiency-inspector/tree/main/examples/reports/) has the full reports.
 
 ## How often is it right?
 
@@ -69,27 +103,24 @@ Measured on [RedundancyBench](https://github.com/hu-my/RedundancyBench): real ag
 | [AEI-010](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-010.md) | Missing termination | model and tool calls after the task completed |
 | [AEI-011](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-011.md) | Tool-result amplification | an unchanged source processed again |
 | [AEI-012](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-012.md) | Hidden SDK retries | transport attempts beneath one application call |
+| [AEI-013](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/anti-patterns/AEI-013.md) | Cache rebuilds | a long cached conversation processed again, usually after a break |
 
 The goal is not fewer LLM calls. The goal is no *unnecessary* ones. A retry that clears a timeout is fine. A repeated search over a corpus that changed is fine. The rules look for repeated operations, unchanged outcomes and missing progress, and they say "insufficient evidence" instead of guessing when telemetry is missing.
 
-## Install
-
-It is not on PyPI yet, so install it from the source:
+## Install from a copy of the source
 
 ```bash
 git clone https://github.com/manojkamedi/agent-efficiency-inspector
 cd agent-efficiency-inspector
 pip install .
-agent-efficiency-inspector --version
 ```
 
-This is an alpha release: rules, thresholds and the report format may still change.
-
-Declares Python 3.10 or newer; the test suite has been run on 3.10 to 3.14. Runtime dependencies are `jsonschema` and `PyYAML`. Everything else is the standard library.
+The test suite has been run on Python 3.10 to 3.14. Runtime dependencies are `jsonschema` and `PyYAML`. Everything else is the standard library.
 
 ## Use it
 
 ```bash
+agent-efficiency-inspector claude-code                              # your newest Claude Code sessions, no path needed
 agent-efficiency-inspector analyze trace.json                       # one trace, text report
 agent-efficiency-inspector analyze ./traces/ --format json          # a directory, batch JSON
 agent-efficiency-inspector analyze trace.json --format markdown -o report.md
@@ -116,7 +147,7 @@ Add `--pricing rates.yaml` to get money figures. Without a pricing file you get 
 
 | Source | Status |
 |---|---|
-| Claude Code sessions (`~/.claude/projects`) | Implemented, run on 11 real sessions |
+| Claude Code sessions (`~/.claude/projects`) | Implemented, run on 4,438 public and 91 private real sessions. Counts each reply once, although the log repeats its usage on several lines |
 | Canonical JSON / JSONL ([format](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/trace-format.md)) | Implemented and tested |
 | OpenTelemetry OTLP/JSON, GenAI semantic conventions | Implemented, tested on fixtures modeled on the conventions |
 | OpenInference attributes (over OTLP/JSON) | Implemented, tested on exports captured from LangGraph and the OpenAI Agents SDK with a scripted model |
@@ -186,18 +217,22 @@ dashboard/      sample dashboard
 tests/          unit, integration, regression, performance
 ```
 
-## Related tools
+## Other tools, and when they are the better choice
 
-- [redundo](https://github.com/CogentWizards/redundo) also finds repeated calls, and has its own trace collector and setup guides for several agents. Use it if you need help capturing traces.
-- [Clew](https://github.com/JEONSEWON/Clew-by-Custos) looks for one pattern, the repeated call, in Claude Code sessions and OpenTelemetry traces, and publishes results on several benchmarks.
+Read on 2026-12-20, from each project's README at the commit named.
 
-This project covers more kinds of waste (retries hidden in an SDK, delegation loops, replayed context), states its confidence and what telemetry was missing, compares two runs, and can fail a build.
+- **[optimAIzr](https://github.com/blendbunjaku/optimaizr)** (`271688b`) is the better choice if you mainly want to spend less on Claude Code. It warns you before a cached conversation expires, shows dollars and your plan's 5-hour limit, applies fixes and measures whether they worked. It also covers Codex and opencode, and has a VS Code extension. This project only reports afterwards.
+- **[agent-waste-audit](https://github.com/Nithinfgs/agent-waste-audit)** (`c0f11bd`) also checks finished Claude Code sessions without a path. It finds tool results that are too large and estimates what they cost on later turns, which this project does not do. It has no runtime dependencies. It skips subagents, which this project includes.
+- **[AgentSight](https://github.com/eunomia-bpf/agentsight)** (`23cb283`) is the better choice for watching agents live. It connects model calls to the processes, files and network connections they cause, works with many agents, and can observe them from outside on Linux.
+- [redundo](https://github.com/CogentWizards/redundo) also finds repeated calls, and has its own trace collector. [Clew](https://github.com/JEONSEWON/Clew-by-Custos) looks for the repeated call in Claude Code sessions and OpenTelemetry traces, and publishes results on several benchmarks.
+
+**Use this one** for traces from your own agents as well as Claude Code, when you want to know how often the findings are right (measured on runs that people labeled, see above), what could not be checked, or a way to compare two runs and fail a build.
 
 ## Development
 
 ```bash
 pip install -e ".[dev]"                # or: pip install -r requirements/dev.lock.txt for the exact tested versions
-python -m pytest                       # about 400 tests
+python -m pytest                       # about 470 tests
 python scripts/gen_rule_docs.py        # regenerate docs/anti-patterns from rule metadata
 python -m benchmarks.run_benchmarks --check
 ```

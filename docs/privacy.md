@@ -10,6 +10,12 @@
 
 Span ids, agent and tool names, model names, timestamps, token counts, status, error types, content fingerprints and error signatures. Reports never contain prompts, tool arguments or tool results. The JSON report states `"raw_content_included": false`, and the schema requires it.
 
+## Claude Code sessions
+
+Claude Code's logs hold your prompts, code and command output in plain text. `claude-code` prints numbers, dates, rule names, tool names and the first eight characters of session ids. It never prints prompts, tool arguments, results or file names, at any log level. It does not print project folder names either, because Claude Code makes them from the full path: they can reveal your user name, a client or a product. The name of a custom MCP tool can appear, and may reveal something too.
+
+`analyze` is different: its JSON report records the path of each file in `source.path`, and its messages name files that it skips. Check for those before you share its output.
+
 ## When raw content is involved
 
 The Python SDK and the JavaScript emitter fingerprint values at the source and never write the original. The normalizer also accepts raw input-only fields (`tool_arguments`, `tool_result`, `prompt_text`, `prompt_messages`, `output_text`, `task_text`, `documents`, `error_message`) for exporters that cannot hash. It hashes them and discards them. Error messages are reduced to a signature after volatile detail and secrets are removed. A test confirms that a secret placed in every raw field appears in no report format.
@@ -38,7 +44,7 @@ The CLI keeps nothing between runs. The live monitor holds traces in memory only
 
 ## Handling trace files
 
-Trace files can still describe sensitive workflows by their shape. Store them with the care you give application logs. The tool writes only where you tell it to (`-o`, `--output-dir`, `--report-dir`, `--alerts-jsonl`) and reads only the paths you pass. The dashboard and HTML report are single files with no external requests, so they open offline and send nothing anywhere.
+Trace files can still describe sensitive workflows by their shape. Store them with the care you give application logs. The tool writes only where you tell it to (`-o`, `--output-dir`, `--report-dir`, `--alerts-jsonl`) and reads only the paths you pass. The exception is `claude-code`, which takes no path: it reads the session logs in `~/.claude/projects`, `~/.config/claude/projects` or the folder that `CLAUDE_CONFIG_DIR` names, and nothing else. The dashboard and HTML report are single files with no external requests, so they open offline and send nothing anywhere.
 
 ## Not implemented
 
