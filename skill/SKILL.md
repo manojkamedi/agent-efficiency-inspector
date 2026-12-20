@@ -33,9 +33,7 @@ This skill drives a Python tool, `agent-efficiency-inspector`. **The tool is the
 ## Install
 
 ```bash
-git clone https://github.com/manojkamedi/agent-efficiency-inspector    # not on PyPI yet
-cd agent-efficiency-inspector
-pip install .
+pip install agent-efficiency-inspector
 agent-efficiency-inspector --version
 ```
 

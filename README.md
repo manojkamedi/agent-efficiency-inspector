@@ -5,7 +5,7 @@
 See what your Claude Code sessions spend their input tokens on, which repeated work cost you, and what the logs cannot tell.
 
 ```bash
-pip install git+https://github.com/manojkamedi/agent-efficiency-inspector
+pip install agent-efficiency-inspector
 agent-efficiency-inspector claude-code
 ```
 
@@ -58,7 +58,7 @@ agent-efficiency-inspector claude-code --last 50        # more than the newest 2
 agent-efficiency-inspector claude-code --project .      # only sessions started in this folder
 ```
 
-It is not on PyPI yet, and it is an alpha release: rules, thresholds and the report format may still change.
+It is an alpha release: rules, thresholds and the report format may still change.
 
 ## Other agents
 
@@ -85,7 +85,9 @@ Measured on [RedundancyBench](https://github.com/hu-my/RedundancyBench): real ag
 | First release, 196 runs | 228 of 270 (84%) | 228 of 1,386 (16%) | 0.275 |
 | Revised labels, 189 runs | 252 of 252 (100%) | 252 of 1,314 (19%) | 0.322 |
 
-**So: trust what it flags, but do not read a clean report as "no waste".** It finds about two thirds of the *duplicated* steps and almost none of the other kinds, such as exploring something irrelevant, because those need an understanding of the task. [docs/real-traces.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/real-traces.md) has the method, the caveats and the commands to repeat it.
+Only the rule for repeated tool calls (AEI-003) was measured. The other twelve rules have not been.
+
+**So: trust the repeated calls it flags, but do not read a clean report as "no waste".** It finds about two thirds of the *duplicated* steps and almost none of the other kinds, such as exploring something irrelevant, because those need an understanding of the task. [docs/real-traces.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/real-traces.md) has the method, the caveats and the commands to repeat it.
 
 ## What it detects
 

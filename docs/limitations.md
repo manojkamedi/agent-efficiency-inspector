@@ -62,7 +62,7 @@ Limits: in-memory only; one process; evaluation re-runs the rules over a whole t
 
 ## Platforms and versions
 
-Developed on Windows. The full suite (about 470 tests), ruff and strict mypy pass in continuous integration (`.github/workflows/ci.yml`) on Ubuntu and Windows with Python 3.10 to 3.14 (3.13 and 3.14 are new there and have so far been run on Linux only). The JavaScript emitter was tested with Node 20 in continuous integration and Node 24 locally. macOS has not been run.
+Developed on Windows. The full suite (about 470 tests), ruff and strict mypy pass in continuous integration (`.github/workflows/ci.yml`) on Ubuntu and Windows with Python 3.10 to 3.14. The JavaScript emitter was tested with Node 20 in continuous integration and Node 24 locally. macOS has not been run.
 
 ## Research limits
 
