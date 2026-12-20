@@ -7,7 +7,7 @@ How to get traces from your agents into the inspector. Status first, so nothing 
 | [OpenTelemetry](opentelemetry/) (OTLP/JSON, GenAI conventions) | Implemented | Fixture modeled on the conventions; live-receiver tests with real HTTP |
 | [OpenInference](openinference/) | Implemented | Exports captured from LangGraph and the OpenAI Agents SDK with a scripted model |
 | [OpenAI Agents SDK](openai_agents/) | Implemented | Live captures with a Claude model (`generation` spans, handoffs, errors); captures with a scripted model (`response` spans) |
-| Claude Code sessions | Implemented | 11 real sessions, see [docs/real-traces.md](../docs/real-traces.md) |
+| Claude Code sessions | Implemented | Over 4,500 real sessions, see [docs/real-traces.md](../docs/real-traces.md) |
 | [Custom Python](custom/) | Implemented | Tests, including through the analyzer |
 | [Custom JavaScript / TypeScript](custom/js/) | Implemented | Tests that run Node and check fingerprint parity with Python for ASCII input |
 | [LangGraph](langgraph/) | Through OpenInference | Captured export. No adapter of its own |

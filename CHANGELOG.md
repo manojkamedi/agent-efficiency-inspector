@@ -27,4 +27,4 @@ First release. Everything below is implemented and tested; see [docs/limitations
 - Names and ids from a trace cannot drive the terminal or forge GitHub Actions commands in reports, live alerts, logs or `validate` output.
 - Secrets are redacted from error types as well as error messages, in more formats: quoted and prefixed assignments, basic credentials and passwords in connection strings. Custom `redact_patterns` apply too.
 - Reusable `skill/SKILL.md` for coding agents.
-- 25-scenario synthetic benchmark with ground truth and an independent token and cost calculation; about 400 tests.
+- 25-scenario synthetic benchmark with ground truth and an independent token and cost calculation; about 470 tests.
