@@ -8,6 +8,8 @@ How the records map:
 * each ``tool_use`` block is a tool call, closed by the ``tool_result`` with the same id.
 * ``Agent`` (formerly ``Task``) calls are delegations. The subagent's own transcript lives in
   ``<session>/subagents/agent-*.jsonl`` and is joined through ``toolUseResult.agentId``.
+* agents that Claude Code starts for itself (suggesting your next prompt, warming up, compacting)
+  are marked ``background_run``. Their tokens count, but nobody delegated work to them.
 * ``system`` / ``api_error`` records are transport retries beneath the next LLM call.
 
 The transcript format is not a documented interface and changes between releases. This was
@@ -49,6 +51,10 @@ _READ_ONLY_COMMANDS = {
 _READ_ONLY_GIT = {"blame", "diff", "log", "ls-files", "rev-parse", "show", "status"}
 _HARMLESS_REDIRECT = re.compile(r"\d?>\s*/dev/null|\d>&\d")
 _POLLING_COMMAND = re.compile(r"(^|[;&|]\s*)(sleep|watch)\b")
+# Ids of agents that Claude Code runs for itself, and the whole prompt of the ones it warms up.
+_HELPER_IDS = ("aprompt_suggestion-", "acompact-")
+_WARMUP_PROMPT = "Warmup"
+_HELPER_NAME = "claude-code-helper"
 _REJECTED = ("The user doesn't want to proceed", "<tool_use_error>Cancelled:")
 
 
@@ -118,6 +124,7 @@ class _Run:
     changes: int = 0
     own_changes: Counter[str] = field(default_factory=Counter)
     api_errors: list[Mapping[str, Any]] = field(default_factory=list)
+    is_helper: bool = False
 
 
 class ClaudeCodeAdapter(Adapter):
@@ -185,6 +192,10 @@ class ClaudeCodeAdapter(Adapter):
         for agent_id, run in runs.items():
             run.raw["end_timestamp"] = run.last_timestamp
             if agent_id is not None:
+                if run.is_helper and agent_id not in spawned_by:
+                    run.raw["agent_name"] = _HELPER_NAME
+                    run.raw["task_text"] = None
+                    run.raw["attributes"] = {**run.raw.get("attributes", {}), "background_run": True}
                 parent = spawned_by.get(agent_id) or (main_run.span_id if main_run else None)
                 if parent:
                     run.raw["parent_span_id"] = parent
@@ -210,7 +221,7 @@ class ClaudeCodeAdapter(Adapter):
         raw = {**self._base(record, trace_id), "span_id": span_id, "event_type": "agent_run", "agent_name": name}
         if record.get("version"):
             raw["attributes"] = {"claude_code_version": str(record["version"])}
-        return _Run(span_id, agent_id, raw)
+        return _Run(span_id, agent_id, raw, is_helper=(agent_id or "").startswith(_HELPER_IDS))
 
     def _assistant(self, record: Mapping[str, Any], run: _Run, events: list[dict[str, Any]]) -> None:
         message = _mapping(record.get("message"))
@@ -317,7 +328,9 @@ class ClaudeCodeAdapter(Adapter):
         if not results:
             if _is_human_message(record):
                 if run.last_timestamp is None and run.agent_id is not None:
-                    run.raw["task_text"] = _text_of(_mapping(record.get("message")).get("content")) or None
+                    task = _text_of(_mapping(record.get("message")).get("content"))
+                    run.raw["task_text"] = task or None
+                    run.is_helper = run.is_helper or task.strip() == _WARMUP_PROMPT
                 run.changes += 1
             return
         details = _mapping(record.get("toolUseResult"))

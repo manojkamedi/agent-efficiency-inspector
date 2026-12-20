@@ -184,6 +184,44 @@ def test_a_subagent_joins_the_session_that_started_it(tmp_path):
         assert delegation.child_run_span_id == "run-abc"
 
 
+@pytest.mark.parametrize(
+    ("ids", "prompt"),
+    [
+        (["aprompt_suggestion-1", "aprompt_suggestion-2", "aprompt_suggestion-3"], "Suggest the next step"),
+        (["a1", "a2", "a3"], "Warmup"),
+    ],
+)
+def test_helpers_that_claude_code_starts_for_itself_are_not_delegations(tmp_path, ids, prompt):
+    main = Session()
+    main.says("go")
+    main.call(*READ)
+    for agent_id in ids:
+        helper = Session(agent_id)
+        helper.says(prompt)
+        helper.messages = 1
+        helper.reply([{"type": "text", "text": "ok"}])
+        helper.write(tmp_path / "s-1" / "subagents" / f"agent-{agent_id}.jsonl")
+    analysis = main.analyze(tmp_path)
+    assert not by_rule(analysis, "AEI-006", include_insufficient=True)
+    assert len(analysis.ctx.llm_calls) == 4  # their tokens still count
+    assert analysis.totals.input_tokens == 4000
+
+
+def test_the_same_task_given_to_three_subagents_is_still_found(tmp_path):
+    main = Session()
+    main.says("go")
+    for agent_id in ("a1", "a2", "a3"):
+        main.call("Agent", {"subagent_type": "explorer", "prompt": "Warmup"}, "same", toolUseResult={"agentId": agent_id})
+        sub = Session(agent_id)
+        sub.says("Warmup")
+        sub.messages = 1
+        sub.reply([{"type": "text", "text": "ok"}])
+        sub.write(tmp_path / "s-1" / "subagents" / f"agent-{agent_id}.jsonl")
+    analysis = main.analyze(tmp_path)
+    assert len(analysis.ctx.delegations) == 3
+    assert len(by_rule(analysis, "AEI-006")) == 1
+
+
 def test_a_scan_that_starts_inside_the_session_folder_reads_the_subagents(tmp_path, monkeypatch):
     Session().write(tmp_path / "s-1.jsonl")
     sub = Session("abc")
