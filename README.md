@@ -5,7 +5,7 @@
 See what your Claude Code sessions spend their input tokens on, which repeated work cost you, and what the logs cannot tell.
 
 ```bash
-pip install git+https://github.com/manojkamedi/agent-efficiency-inspector
+pip install agent-efficiency-inspector
 agent-efficiency-inspector claude-code
 ```
 
@@ -58,7 +58,7 @@ agent-efficiency-inspector claude-code --last 50        # more than the newest 2
 agent-efficiency-inspector claude-code --project .      # only sessions started in this folder
 ```
 
-It is not on PyPI yet, and it is an alpha release: rules, thresholds and the report format may still change.
+It is an alpha release: rules, thresholds and the report format may still change.
 
 ## Other agents
 
