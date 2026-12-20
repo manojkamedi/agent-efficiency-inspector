@@ -88,10 +88,18 @@ def _errors(analysis: TraceAnalysis) -> dict[str, Any]:
 
     groups = Counter((e.event_type.value, label(e), e.error_type or "unknown") for e in own)
     ended_on_error = None
-    if own and analysis.final:
-        last = max(own, key=lambda e: (e.end_or_start, e.seq))
+    # A helper the framework runs on the side can fail without ending the user's run.
+    helpers = {
+        e.span_id
+        for run in events
+        if run.attributes.get("background_run")
+        for e in graph.descendants(run.span_id, include_self=True)
+    }
+    own_work = [e for e in own if e.span_id not in helpers]
+    if own_work and analysis.final:
+        last = max(own_work, key=lambda e: (e.end_or_start, e.seq))
         later_work = any(
-            e.span_id != last.span_id and e.timestamp >= last.end_or_start
+            e.span_id != last.span_id and e.span_id not in helpers and e.timestamp >= last.end_or_start
             for e in events
             if e.is_llm or e.is_tool_like
         )

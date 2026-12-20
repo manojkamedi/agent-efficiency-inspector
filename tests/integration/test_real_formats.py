@@ -14,6 +14,7 @@ import pytest
 
 from agent_efficiency_inspector.adapters.claude_code import command_is_read_only
 from agent_efficiency_inspector.analysis import TraceAnalysis, analyze_path
+from agent_efficiency_inspector.reporting import build_report
 from tests.helpers import by_rule
 
 CAPTURED = Path(__file__).parents[1] / "fixtures" / "captured"
@@ -166,6 +167,71 @@ def test_api_errors_are_transport_retries_of_the_next_call(tmp_path):
     (finding,) = by_rule(analysis, "AEI-012")
     assert "3 hidden" in finding.summary
     assert len(analysis.ctx.llm_calls) == 1
+
+
+def _ended(analysis: TraceAnalysis) -> str | None:
+    end = build_report(analysis)["execution_overview"]["errors"]["ended_on_error"]
+    return end["error_type"] if end else None
+
+
+def _api_error_reply(s: Session, text: str, error: str) -> None:
+    message = {"id": "x", "role": "assistant", "model": "<synthetic>", "content": [{"type": "text", "text": text}]}
+    s.line(type="assistant", isApiErrorMessage=True, error=error, uuid=f"u{len(s.lines)}", message=message)
+
+
+def test_a_session_that_dies_while_retrying_reports_every_attempt(tmp_path):
+    s = Session()
+    s.says("go")
+    s.call(*READ)
+    for attempt in (1, 2, 3):
+        s.line(type="system", subtype="api_error", retryAttempt=attempt, error={"status": 529, "type": "overloaded_error"})
+    analysis = s.analyze(tmp_path)
+    assert _ended(analysis) == "overloaded_error"
+    errors = build_report(analysis)["execution_overview"]["errors"]
+    assert errors["failed_spans"] == 3
+    assert len(analysis.ctx.llm_calls) == 1 and analysis.totals.complete
+    assert not analysis.actionable_findings  # an outage is not the agent's waste
+
+
+@pytest.mark.parametrize(
+    ("text", "error", "expected"),
+    [
+        ('API Error: 500 {"message":"secret"}', "unknown", "http_500"),
+        ("You've hit your limit", "rate_limit", "rate_limit"),
+        ("secret words", "secret words", "api_error"),
+    ],
+)
+def test_a_session_that_ends_on_an_api_error_message_says_so(tmp_path, text, error, expected):
+    s = Session()
+    s.says("go")
+    s.call(*READ)
+    _api_error_reply(s, text, error)
+    analysis = s.analyze(tmp_path)
+    assert _ended(analysis) == expected
+    assert "secret" not in json.dumps(build_report(analysis), default=str)
+
+
+def test_an_api_error_that_the_session_recovered_from_is_not_its_end(tmp_path):
+    s = Session()
+    s.says("go")
+    _api_error_reply(s, "API Error: 500", "unknown")
+    s.says("again")
+    s.call(*READ)
+    analysis = s.analyze(tmp_path)
+    assert _ended(analysis) is None
+    assert build_report(analysis)["execution_overview"]["errors"]["failed_spans"] == 1
+
+
+def test_a_failed_helper_does_not_mean_the_session_failed(tmp_path):
+    main = Session()
+    main.says("go")
+    main.call(*READ)
+    helper = Session("aprompt_suggestion-1")
+    for _ in range(6):
+        helper.says("Suggest")
+    _api_error_reply(helper, "API Error: 400", "unknown")
+    helper.write(tmp_path / "s-1" / "subagents" / "agent-aprompt_suggestion-1.jsonl")
+    assert _ended(main.analyze(tmp_path)) is None
 
 
 def test_a_subagent_joins_the_session_that_started_it(tmp_path):

@@ -10,7 +10,9 @@ How the records map:
   ``<session>/subagents/agent-*.jsonl`` and is joined through ``toolUseResult.agentId``.
 * agents that Claude Code starts for itself (suggesting your next prompt, warming up, compacting)
   are marked ``background_run``. Their tokens count, but nobody delegated work to them.
-* ``system`` / ``api_error`` records are transport retries beneath the next LLM call.
+* ``system`` / ``api_error`` records are transport retries beneath the next LLM call. If no call
+  follows, or Claude Code writes its own ``isApiErrorMessage`` reply (an API error, a usage limit),
+  the request failed for good and is kept as a failed ``http_request``.
 
 The transcript format is not a documented interface and changes between releases. This was
 written against sanitized real sessions of versions 2.1.150 to 2.1.301; see
@@ -55,6 +57,8 @@ _POLLING_COMMAND = re.compile(r"(^|[;&|]\s*)(sleep|watch)\b")
 _HELPER_IDS = ("aprompt_suggestion-", "acompact-")
 _WARMUP_PROMPT = "Warmup"
 _HELPER_NAME = "claude-code-helper"
+_ERROR_STATUS = re.compile(r"API Error: (\d{3})\b")
+_ERROR_CATEGORY = re.compile(r"[a-z][a-z_]{2,40}")
 _REJECTED = ("The user doesn't want to proceed", "<tool_use_error>Cancelled:")
 
 
@@ -178,7 +182,9 @@ class ClaudeCodeAdapter(Adapter):
             if run is None:
                 run = runs[agent_id] = self._start_run(record, trace_id, agent_id)
                 events.append(run.raw)
-            if record["type"] == "assistant":
+            if record["type"] == "assistant" and record.get("isApiErrorMessage"):
+                self._failed_request(run, events, record)
+            elif record["type"] == "assistant":
                 self._assistant(record, run, events)
             elif record["type"] == "user":
                 self._user(record, run, spawned_by)
@@ -190,6 +196,8 @@ class ClaudeCodeAdapter(Adapter):
 
         main_run = runs.get(None)
         for agent_id, run in runs.items():
+            if run.api_errors:
+                self._failed_request(run, events)
             run.raw["end_timestamp"] = run.last_timestamp
             if agent_id is not None:
                 if run.is_helper and agent_id not in spawned_by:
@@ -269,8 +277,6 @@ class ClaudeCodeAdapter(Adapter):
             "tool_arguments": {"target": "model api"},
         }
         for number, failed in enumerate(run.api_errors, start=1):
-            error = _mapping(failed.get("error"))
-            kind, status = error.get("type"), error.get("status")
             events.append({
                 **base,
                 "span_id": f"{call['span_id']}:attempt-{number}",
@@ -278,7 +284,7 @@ class ClaudeCodeAdapter(Adapter):
                 "end_timestamp": failed["timestamp"],
                 "execution_attempt": number,
                 "status": "error",
-                "error_type": kind if kind and isinstance(kind, str) else f"http_{status if isinstance(status, int) else 'error'}",
+                "error_type": self._error_type(failed),
             })
         events.append({
             **base,
@@ -288,6 +294,39 @@ class ClaudeCodeAdapter(Adapter):
             "execution_attempt": len(run.api_errors) + 1,
             "status": "ok",
         })
+        run.api_errors = []
+
+    @staticmethod
+    def _error_type(record: Mapping[str, Any]) -> str:
+        """A short category. The message itself can quote the request, so it is never used."""
+        error = record.get("error")
+        if isinstance(error, Mapping):
+            kind, status = error.get("type"), error.get("status")
+            return kind if kind and isinstance(kind, str) else f"http_{status if isinstance(status, int) else 'error'}"
+        if isinstance(error, str) and error != "unknown" and _ERROR_CATEGORY.fullmatch(error):
+            return error
+        status_text = _ERROR_STATUS.match(_text_of(_mapping(record.get("message")).get("content")))
+        return f"http_{status_text[1]}" if status_text else "api_error"
+
+    def _failed_request(
+        self, run: _Run, events: list[dict[str, Any]], reply: Mapping[str, Any] | None = None
+    ) -> None:
+        """A request that got no answer. It has no usage, so it is not counted as a model call."""
+        attempts = run.api_errors or ([reply] if reply is not None else [])
+        first = str(attempts[0].get("uuid") or f"{len(events)}")
+        for number, failed in enumerate(attempts, start=1):
+            events.append({
+                **self._base(failed, run.raw["trace_id"]),
+                "span_id": f"{run.span_id}:failed-{first}-{number}",
+                "parent_span_id": run.span_id,
+                "operation_id": f"{run.span_id}:failed-{first}",
+                "event_type": "http_request",
+                "retry_layer": "transport",
+                "end_timestamp": failed["timestamp"],
+                "execution_attempt": number,
+                "status": "error",
+                "error_type": self._error_type(failed),
+            })
         run.api_errors = []
 
     def _tool_use(
