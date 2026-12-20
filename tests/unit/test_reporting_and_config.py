@@ -162,7 +162,7 @@ def test_sarif_structure_and_levels(primary_report):
     report, *_ = primary_report
     sarif = render_sarif([report], "0.1.0")
     run = sarif["runs"][0]
-    assert sarif["version"] == "2.1.0" and len(run["tool"]["driver"]["rules"]) == 12
+    assert sarif["version"] == "2.1.0" and len(run["tool"]["driver"]["rules"]) == 13
     levels = {r["ruleId"]: r["level"] for r in run["results"]}
     assert levels["AEI-006"] == "error" and levels["AEI-003"] == "warning"
     assert all(r["partialFingerprints"]["findingId"] and r["locations"] for r in run["results"])

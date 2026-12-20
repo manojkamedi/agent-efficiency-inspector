@@ -31,6 +31,7 @@ TAXONOMY = {
     "AEI-010": "Execution continuing after completion signals",
     "AEI-011": "Reprocessing unchanged large tool outputs",
     "AEI-012": "Repeated transport attempts beneath application-level instrumentation",
+    "AEI-013": "Cached conversations processed again after the cache was lost",
 }
 
 
@@ -109,7 +110,7 @@ def index(demos: dict[str, list[str]]) -> str:
     lines = [
         "# Anti-pattern catalog",
         "",
-        "Twelve deterministic rules. Each page lists what the rule needs, how it decides, how confident it is, when it can be wrong, and how to fix it.",
+        f"{len(RULES)} deterministic rules. Each page lists what the rule needs, how it decides, how confident it is, when it can be wrong, and how to fix it.",
         "",
         "| Rule | Anti-pattern | Detection approach | Severity |",
         "|---|---|---|---|",

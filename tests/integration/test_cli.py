@@ -114,7 +114,7 @@ def test_analyze_to_file_and_per_trace_directory(capsys, project_root, tmp_path)
 def test_directory_analysis_yields_a_batch_report(capsys, project_root):
     code, out, _ = run(capsys, "analyze", project_root / "benchmarks" / "synthetic_traces", "--format", "json")
     batch = json.loads(out)
-    assert code == 0 and batch["batch"] is True and batch["summary"]["traces"] == 23
+    assert code == 0 and batch["batch"] is True and batch["summary"]["traces"] == 25
     assert SchemaValidator("report").errors(batch) == []
 
 
@@ -149,7 +149,7 @@ def test_rules_list_and_show(capsys):
     code, out, _ = run(capsys, "rules", "list")
     assert code == 0 and all(f"AEI-{n:03d}" in out for n in range(1, 13))
     _, out, _ = run(capsys, "rules", "list", "--format", "json")
-    assert len(json.loads(out)) == 12
+    assert len(json.loads(out)) == 13
     _, out, _ = run(capsys, "rules", "show", "aei-003")
     assert json.loads(out)["rule_id"] == "AEI-003"
     assert run(capsys, "rules", "show", "AEI-404")[0] == 2
@@ -230,7 +230,7 @@ def test_module_entry_point_runs(project_root):
     import sys
 
     result = subprocess.run([sys.executable, "-m", "agent_efficiency_inspector", "rules", "list", "--format", "json"], capture_output=True, text=True, cwd=project_root, env={"PYTHONPATH": str(project_root / "src"), "SYSTEMROOT": __import__("os").environ.get("SYSTEMROOT", "")})
-    assert result.returncode == 0 and len(json.loads(result.stdout)) == 12
+    assert result.returncode == 0 and len(json.loads(result.stdout)) == 13
     assert Path(project_root / "pyproject.toml").exists()
 
 

@@ -2,7 +2,7 @@
 
 Read this page before quoting any number from it.
 
-> The 23 scenarios were written **together with the rules** by the same author, to exercise them. Perfect scores here show that the code does what its author intended and that nothing has regressed. They are **not** evidence of accuracy on real production traces, which are messier, larger and instrumented unevenly. Treat the targets below as goals, not achievements. Nothing here is a claim about real-world savings. For a measurement on real, labeled runs, see [real traces](real-traces.md).
+> The 25 scenarios were written **together with the rules** by the same author, to exercise them. Perfect scores here show that the code does what its author intended and that nothing has regressed. They are **not** evidence of accuracy on real production traces, which are messier, larger and instrumented unevenly. Treat the targets below as goals, not achievements. Nothing here is a claim about real-world savings. For a measurement on real, labeled runs, see [real traces](real-traces.md).
 
 ## Reproduce
 
@@ -43,6 +43,8 @@ Each has a trace in `benchmarks/synthetic_traces/` and ground truth in `benchmar
 | 21 | missing_usage_loop | AEI-003 with unknown tokens and cost |
 | 22 | context_inflation_no_segments | AEI-004 **insufficient evidence** |
 | 23 | repeated_document_retrieval_optimized | nothing (pair with #6) |
+| 24 | cache_rebuild_after_pause | AEI-013 |
+| 25 | cache_kept_across_short_pauses | nothing |
 
 Every rule has at least one positive scenario. AEI-001, 002, 005, 007, 008, 009, 010 and 012 have exactly one. A single scenario per rule is thin; the unit tests add positive, negative, insufficient-evidence and threshold cases for each rule, but they are small hand-built traces too.
 

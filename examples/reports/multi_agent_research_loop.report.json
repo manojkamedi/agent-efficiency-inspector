@@ -6,9 +6,9 @@
     "deterministic": true,
     "llm_used": false
   },
-  "generated_at": "2026-11-09T00:00:00Z",
+  "generated_at": "2026-12-20T00:34:19.960500Z",
   "source": {
-    "path": "examples\\multi_agent_research_loop.json",
+    "path": "examples/multi_agent_research_loop.json",
     "adapter": "canonical"
   },
   "execution_overview": {
@@ -37,6 +37,23 @@
     "tool_calls": 4,
     "spans": 41,
     "trace_complete": true,
+    "errors": {
+      "failed_spans": 1,
+      "groups": [
+        {
+          "kind": "agent_run",
+          "name": "orchestrator",
+          "error_type": "unknown",
+          "count": 1
+        }
+      ],
+      "ended_on_error": {
+        "span_id": "run001",
+        "kind": "agent_run",
+        "name": "orchestrator",
+        "error_type": "unknown"
+      }
+    },
     "completeness": {
       "complete": true,
       "has_root": true,
@@ -347,7 +364,7 @@
         },
         {
           "kind": "corpus",
-          "detail": "corpus fingerprint 2b8228ff unchanged across calls"
+          "detail": "corpus fingerprint unchanged between each duplicate and the call it repeats"
         },
         {
           "kind": "progress",
@@ -379,7 +396,7 @@
         },
         {
           "factor": "repeats",
-          "delta": 0.05,
+          "delta": 0.1,
           "note": "duplicates beyond the minimum"
         }
       ],
@@ -387,6 +404,7 @@
         "tool": "search_docs",
         "occurrences": 4,
         "duplicate_calls": 3,
+        "repeated_outcome": "result",
         "duplicate_tool_call_ratio": 0.75,
         "result_tokens_per_call": 4500,
         "freshness_window_seconds": null
@@ -412,8 +430,8 @@
       ],
       "tokens": {
         "observed_in_scope": {
-          "input_tokens": 0,
-          "output_tokens": 0
+          "input_tokens": 1500,
+          "output_tokens": 240
         },
         "estimated_avoidable": {
           "input_tokens": 1500,
@@ -1087,8 +1105,10 @@
     {
       "rule_id": "AEI-001",
       "name": "Blind retries",
-      "state": "not_applicable",
-      "missing_telemetry": [],
+      "state": "insufficient_telemetry",
+      "missing_telemetry": [
+        "operation_id or execution_attempt on retried spans"
+      ],
       "note": "no retried operations (shared operation_id or execution_attempt) found"
     },
     {
@@ -1129,8 +1149,10 @@
     {
       "rule_id": "AEI-007",
       "name": "Retry multiplication",
-      "state": "not_applicable",
-      "missing_telemetry": [],
+      "state": "insufficient_telemetry",
+      "missing_telemetry": [
+        "http_request spans, operation_id or execution_attempt"
+      ],
       "note": "no operation was attempted more than once"
     },
     {
@@ -1150,8 +1172,10 @@
     {
       "rule_id": "AEI-010",
       "name": "Missing termination",
-      "state": "not_applicable",
-      "missing_telemetry": [],
+      "state": "insufficient_telemetry",
+      "missing_telemetry": [
+        "completion_signal events or task_completion_status"
+      ],
       "note": "no completion signal observed at the root agent"
     },
     {
@@ -1164,14 +1188,28 @@
     {
       "rule_id": "AEI-012",
       "name": "Hidden SDK retries",
+      "state": "insufficient_telemetry",
+      "missing_telemetry": [
+        "http_request spans"
+      ],
+      "note": "no http_request (transport) spans in the trace"
+    },
+    {
+      "rule_id": "AEI-013",
+      "name": "Cache rebuilds",
       "state": "not_applicable",
       "missing_telemetry": [],
-      "note": "no http_request (transport) spans in the trace"
+      "note": "no follow-up call on a conversation of 20,000 tokens or more"
     }
   ],
   "legitimate_repetition": [],
   "data_quality": {
-    "missing_telemetry": [],
+    "missing_telemetry": [
+      "completion_signal events or task_completion_status",
+      "http_request spans",
+      "http_request spans, operation_id or execution_attempt",
+      "operation_id or execution_attempt on retried spans"
+    ],
     "unknown_token_usage": {
       "llm_calls_missing_input": 0,
       "llm_calls_missing_output": 0,

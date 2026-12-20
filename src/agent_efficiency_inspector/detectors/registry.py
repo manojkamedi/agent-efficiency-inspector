@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .base import Rule
+from .cache_rules import CacheRebuilds
 from .context_rules import ContextReplay
 from .loop_rules import MultiAgentPingPong, RecursiveAgentExecution
 from .output_rules import MissingTermination, StructuredOutputRetryLoops
@@ -23,6 +24,7 @@ _ORDER: tuple[type[Rule], ...] = (
     MissingTermination,
     ToolResultAmplification,
     HiddenSdkRetries,
+    CacheRebuilds,
 )
 
 RULES: dict[str, Rule] = {cls.rule_id: cls() for cls in _ORDER}

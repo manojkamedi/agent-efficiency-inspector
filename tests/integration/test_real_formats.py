@@ -262,6 +262,25 @@ def test_a_failed_helper_does_not_mean_the_session_failed(tmp_path):
     assert _ended(main.analyze(tmp_path)) is None
 
 
+@pytest.mark.parametrize(("kind", "expired"), [("ephemeral_5m_input_tokens", 1), ("ephemeral_1h_input_tokens", 0)])
+@pytest.mark.parametrize("compacted", [False, True])
+def test_the_cache_lifetime_and_compactions_are_read_from_the_log(tmp_path, kind, expired, compacted):
+    s = Session()
+    s.says("go")
+    for index, (minute, read, write) in enumerate([("00", 0, 50_000), ("30", 0, 51_000)]):
+        if index and compacted:
+            s.line(type="system", subtype="compact_boundary", timestamp="2026-12-01T10:30:00.000Z")
+        usage = {
+            "input_tokens": 5, "cache_read_input_tokens": read, "cache_creation_input_tokens": write,
+            "cache_creation": {kind: write}, "output_tokens": 9,
+        }
+        message = {"id": f"m{index}", "model": "claude-x", "stop_reason": "end_turn", "content": [{"type": "text", "text": "x"}], "usage": usage}
+        s.line(type="user", message={"role": "user", "content": "more"}, timestamp=f"2026-12-01T10:{minute}:01.000Z")
+        s.line(type="assistant", message=message, timestamp=f"2026-12-01T10:{minute}:05.000Z")
+    found = by_rule(s.analyze(tmp_path), "AEI-013")
+    assert [f.metrics["after_cache_expired"] for f in found] == ([] if compacted else [expired])
+
+
 def test_a_subagent_joins_the_session_that_started_it(tmp_path):
     main = Session()
     main.says("go")

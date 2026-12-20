@@ -1,6 +1,6 @@
 # Anti-pattern catalog
 
-Twelve deterministic rules. Each page lists what the rule needs, how it decides, how confident it is, when it can be wrong, and how to fix it.
+13 deterministic rules. Each page lists what the rule needs, how it decides, how confident it is, when it can be wrong, and how to fix it.
 
 | Rule | Anti-pattern | Detection approach | Severity |
 |---|---|---|---|
@@ -16,5 +16,6 @@ Twelve deterministic rules. Each page lists what the rule needs, how it decides,
 | [AEI-010](AEI-010.md) | Missing termination | Execution continuing after completion signals | high |
 | [AEI-011](AEI-011.md) | Tool-result amplification | Reprocessing unchanged large tool outputs | medium |
 | [AEI-012](AEI-012.md) | Hidden SDK retries | Repeated transport attempts beneath application-level instrumentation | low |
+| [AEI-013](AEI-013.md) | Cache rebuilds | Cached conversations processed again after the cache was lost | low |
 
 Run `agent-efficiency-inspector rules list` for the same information, including current thresholds, in your terminal.

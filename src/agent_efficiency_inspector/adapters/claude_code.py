@@ -80,6 +80,16 @@ def _text_of(content: Any) -> str:
     return ""
 
 
+def _cache_lifetime(usage: Mapping[str, Any]) -> int | None:
+    """How long what this call wrote to the cache is kept. The longer one if it wrote both kinds."""
+    written = _mapping(usage.get("cache_creation"))
+    for key, seconds in (("ephemeral_1h_input_tokens", 3600), ("ephemeral_5m_input_tokens", 300)):
+        tokens = written.get(key)
+        if isinstance(tokens, int) and tokens > 0:
+            return seconds
+    return None
+
+
 def command_is_read_only(command: str) -> bool:
     """True only for commands that plainly change nothing. Anything unclear is False."""
     text = _HARMLESS_REDIRECT.sub("", command)
@@ -130,6 +140,7 @@ class _Run:
     own_changes: Counter[str] = field(default_factory=Counter)
     api_errors: list[Mapping[str, Any]] = field(default_factory=list)
     is_helper: bool = False
+    compacted: bool = False
 
 
 class ClaudeCodeAdapter(Adapter):
@@ -193,6 +204,7 @@ class ClaudeCodeAdapter(Adapter):
                 run.api_errors.append(record)
             elif record.get("subtype") == "compact_boundary":
                 run.changes += 1
+                run.compacted = True
             run.last_timestamp = record["timestamp"]
 
         main_run = runs.get(None)
@@ -258,11 +270,17 @@ class ClaudeCodeAdapter(Adapter):
             if run.api_errors:
                 call["timestamp"] = run.api_errors[0]["timestamp"]
                 self._transport_attempts(record, run, call, events)
+            if run.compacted:
+                call["attributes"] = {"context_compacted": True}
+                run.compacted = False
             run.calls[span_id] = call
             events.append(call)
         call["end_timestamp"] = record["timestamp"]
         if isinstance(message.get("usage"), Mapping):
             call["usage"] = dict(message["usage"])
+            lifetime = _cache_lifetime(message["usage"])
+            if lifetime:
+                call["attributes"] = {**call.get("attributes", {}), "cache_ttl_seconds": lifetime}
         if "stop_reason" in message:
             call["unfinished"] = message["stop_reason"] is None and call.get("unfinished", True)
         for block in _blocks(record):

@@ -159,7 +159,7 @@ Analysis is local. Reports and traces carry fingerprints, token counts, ids and 
 
 ## Synthetic benchmark
 
-23 synthetic scenarios with ground truth, including legitimate-behaviour negatives, an incomplete trace, an insufficient-evidence case and two optimized-versus-unoptimized pairs. On that suite the analyzer scores precision 1.0, recall 1.0, token accounting exact, cost exact, and live alert latency well under a millisecond in-process.
+25 synthetic scenarios with ground truth, including legitimate-behaviour negatives, an incomplete trace, an insufficient-evidence case and two optimized-versus-unoptimized pairs. On that suite the analyzer scores precision 1.0, recall 1.0, token accounting exact, cost exact, and live alert latency well under a millisecond in-process.
 
 Read that carefully: the scenarios were written together with the rules, so this is a regression and consistency check, not evidence of accuracy on real traces. Methodology, per-rule tables and caveats are in [docs/benchmarks.md](https://github.com/manojkamedi/agent-efficiency-inspector/blob/main/docs/benchmarks.md). Reproduce with:
 
@@ -173,7 +173,7 @@ python -m benchmarks.run_benchmarks
 ```text
 src/agent_efficiency_inspector/
   schema/ ingestion/ adapters/ normalization/   canonical model, readers, formats, fingerprints
-  graph/ detectors/ scoring/                    hierarchy, the 12 rules, metrics and confidence
+  graph/ detectors/ scoring/                    hierarchy, the 13 rules, metrics and confidence
   accounting/ analysis/ reporting/              tokens and cost, the engine, report renderers
   monitoring/ cli/ config/ sdk.py testing/      live mode, commands, settings, emitter, trace builder
 schemas/        JSON Schemas (event, finding, report, config)

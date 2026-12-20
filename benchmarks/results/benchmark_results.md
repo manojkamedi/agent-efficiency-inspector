@@ -1,6 +1,6 @@
 # Benchmark results
 
-Tool 0.1.0, Python 3.13.18, 23 synthetic scenarios.
+Tool 0.1.0, Python 3.13.18, 25 synthetic scenarios.
 These are synthetic, self-authored scenarios. They guard against regressions; they are not evidence of real-world accuracy.
 
 ## Targets (goals, not claims)
@@ -10,13 +10,13 @@ These are synthetic, self-authored scenarios. They guard against regressions; th
 | precision | 0.95 | 1.0 | yes |
 | recall | 0.9 | 1.0 | yes |
 | token_accounting_accuracy | 0.99 | 1.0 | yes |
-| live_latency_p95_seconds | 2.0 | 0.0008 | yes |
+| live_latency_p95_seconds | 2.0 | 0.0006 | yes |
 
 ## Detection
 
-- Expected findings: 21; true positives 21, false positives 0, false negatives 0
+- Expected findings: 22; true positives 22, false positives 0, false negatives 0
 - Precision 1.0, recall 1.0, F1 1.0
-- False-positive rate 0.0 (0 false-positive (scenario, rule) pairs out of 256 negative pairs)
+- False-positive rate 0.0 (0 false-positive (scenario, rule) pairs out of 304 negative pairs)
 - Span-level mean precision 1.0, mean recall 1.0
 - Insufficient-evidence results: {'expected': 1, 'reported_as_expected': 1, 'unexpected_insufficient_findings': 0}
 - Rules without a positive scenario: none
@@ -35,19 +35,20 @@ These are synthetic, self-authored scenarios. They guard against regressions; th
 | AEI-010 | 1 | 0 | 0 |
 | AEI-011 | 2 | 0 | 0 |
 | AEI-012 | 1 | 0 | 0 |
+| AEI-013 | 1 | 0 | 0 |
 
 ## Token and cost accounting
 
-- Token accounting accuracy 1.0 (92/92 values exact)
-- Cost exact in 21/21 scenarios, max absolute error 0.0
+- Token accounting accuracy 1.0 (100/100 values exact)
+- Cost exact in 23/23 scenarios, max absolute error 0.0
 - Unknown-usage scenarios flagged correctly: 2/2
 - Primary scenario avoidable estimate: reported {'input_tokens': 56400, 'output_tokens': 2040, 'cost': 0.08323626745008371} vs truth {'input_tokens': 56400, 'output_tokens': 2040, 'cost': 0.08323627} (tokens match: True)
   - Baseline: single cycle: cycles 2..4 of research and summarization removed, plus duplicate documents inside orchestrator prompts
 
 ## Live monitoring
 
-- Alerts for 21 expected findings; latency ms p50 0.405, p95 0.845, max 0.91
-- Event lag after the last evidence span: median 0, max 0 event(s)
+- Alerts for 22 expected findings; latency ms p50 0.257, p95 0.59, max 0.661
+- Event lag after the last evidence span: median 0.0, max 0 event(s)
 - Incomplete traces kept provisional: 1/1
 - Latency is processing time from ingesting the newest evidence span to emitting the alert, replayed in-process. Network and exporter delay are not included.
 
@@ -55,9 +56,9 @@ These are synthetic, self-authored scenarios. They guard against regressions; th
 
 | Events | Analyze (s) | ms per 1k events | Events/s end to end |
 |---|---|---|---|
-| 501 | 0.009 | 18.01 | 15407 |
-| 2001 | 0.0409 | 20.43 | 14180 |
-| 5001 | 0.0971 | 19.43 | 17051 |
+| 501 | 0.0058 | 11.65 | 23854 |
+| 2001 | 0.0306 | 15.28 | 20756 |
+| 5001 | 0.0755 | 15.09 | 20826 |
 
 ## Optimized vs unoptimized
 
@@ -80,4 +81,4 @@ These are synthetic, self-authored scenarios. They guard against regressions; th
 - Scenarios were authored together with the rules; this measures regressions and consistency, not accuracy on real traces.
 - Ground truth for avoidable spend encodes the documented modeled baseline, not a measured optimized run.
 - Latency is in-process replay; it excludes exporter and network delay.
-- Precision and recall are per expected finding over 23 small scenarios; confidence intervals would be wide.
+- Precision and recall are per expected finding over 25 small scenarios; confidence intervals would be wide.

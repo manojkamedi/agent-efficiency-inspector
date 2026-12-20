@@ -221,3 +221,45 @@ def unproductive_planning() -> Scenario:
         b,
         expected=[expect("AEI-009", plans, "four consecutive plans with no state transition")],
     )
+
+
+def _long_conversation(b: TraceBuilder, breaks: dict[int, float], lost_at: set[int]) -> list[str]:
+    """Six calls on a growing conversation. ``lost_at`` are the calls that find the cache empty."""
+    rebuilt: list[str] = []
+    for k in range(6):
+        b.tick(breaks.get(k, 5.0))
+        size = 60_000 + 2_000 * k
+        cached = 0 if k == 0 or k in lost_at else size - 2_000
+        call = b.llm(
+            "coder", input_tokens=size, output_tokens=400, purpose="act", cached=cached,
+            cache_write_input_tokens=size - cached, attributes={"cache_ttl_seconds": 300},
+        )
+        b.state("coder", f"step-{k}")
+        if k in lost_at:
+            rebuilt.append(call)
+    return rebuilt
+
+
+def cache_rebuild_after_pause() -> Scenario:
+    b = TraceBuilder("trace-cache-rebuild-001", workflow_id="coding-agent")
+    with b.agent_run("coder"):
+        rebuilt = _long_conversation(b, {2: 1200.0, 5: 5400.0}, {2, 5})
+    return Scenario(
+        "cache_rebuild_after_pause",
+        "A 60,000-token conversation is left idle twice for longer than the 5-minute cache lifetime, so it is processed again in full twice.",
+        "positive",
+        b,
+        expected=[expect("AEI-013", rebuilt, "cached one call earlier, nothing read from the cache now")],
+    )
+
+
+def cache_kept_across_short_pauses() -> Scenario:
+    b = TraceBuilder("trace-cache-kept-001", workflow_id="coding-agent")
+    with b.agent_run("coder"):
+        _long_conversation(b, {2: 240.0, 5: 290.0}, set())
+    return Scenario(
+        "cache_kept_across_short_pauses",
+        "The same conversation with pauses shorter than the cache lifetime: the cache is read every time. Nothing should be flagged.",
+        "negative",
+        b,
+    )
