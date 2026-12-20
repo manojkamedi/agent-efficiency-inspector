@@ -10,6 +10,8 @@ How the records map:
 * ``Agent`` (formerly ``Task``) calls are delegations. The subagent's own transcript lives in
   ``<session>/subagents/agent-*.jsonl`` and is joined through ``toolUseResult.agentId``. Agents
   that a workflow starts are kept in folders below that one and are joined to the session itself.
+  The log does not say who started those, so they are marked ``starter_unknown`` and are never
+  read as one agent handing a task to another.
 * agents that Claude Code starts for itself (suggesting your next prompt, warming up, compacting)
   are marked ``background_run``. Their tokens count, but nobody delegated work to them.
 * ``system`` / ``api_error`` records are transport retries beneath the next LLM call. If no call
@@ -220,6 +222,8 @@ class ClaudeCodeAdapter(Adapter):
                     run.raw["agent_name"] = _HELPER_NAME
                     run.raw["task_text"] = None
                     run.raw["attributes"] = {**run.raw.get("attributes", {}), "background_run": True}
+                elif agent_id not in spawned_by:
+                    run.raw["attributes"] = {**run.raw.get("attributes", {}), "starter_unknown": True}
                 parent = spawned_by.get(agent_id) or (main_run.span_id if main_run else None)
                 if parent:
                     run.raw["parent_span_id"] = parent

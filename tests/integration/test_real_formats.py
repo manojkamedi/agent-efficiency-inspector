@@ -351,6 +351,23 @@ def test_subagents_that_a_workflow_started_belong_to_the_session(tmp_path):
         assert not analysis.actionable_findings  # each agent read the file once
 
 
+def test_a_workflow_that_starts_agents_with_one_prompt_is_not_repeated_delegation(tmp_path):
+    """The log does not say who started them, so it cannot show one agent handing out a task again."""
+    main = Session()
+    main.says("go")
+    main.call(*READ)
+    for agent_id in ("w1", "w2", "w3", "w4"):
+        sub = Session(agent_id)
+        sub.says("Follow the instructions in your task file")
+        sub.messages = 1
+        sub.reply([{"type": "text", "text": "ok"}])
+        sub.write(tmp_path / "s-1" / "subagents" / "workflows" / "wf_1" / f"agent-{agent_id}.jsonl")
+    analysis = main.analyze(tmp_path)
+    assert not by_rule(analysis, "AEI-006", include_insufficient=True)
+    assert analysis.avoidable.total_tokens == 0
+    assert analysis.totals.input_tokens == 5000
+
+
 def test_a_scan_that_starts_inside_the_session_folder_reads_the_subagents(tmp_path, monkeypatch):
     Session().write(tmp_path / "s-1.jsonl")
     sub = Session("abc")

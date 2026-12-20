@@ -33,7 +33,7 @@ What it finds, by kind of redundancy in the revised labels:
 
 - **The default was changed because of this data.** It used to be `min_repeats: 3`. To check the choice on other runs, it was also scored on the 1,731 runs of the revised release that models labeled: 106 right and 6 wrong with 2, against 24 right and none wrong with 3. Those labels are a consensus of models, not of people.
 - **The two label sets mostly cover the same runs**, so they are not two independent tests.
-- **Only AEI-003 is tested.** The runs have one agent and no retries, subagents or planning spans, so this says nothing about the other eleven rules.
+- **Only AEI-003 is tested.** The runs have one agent and no retries, subagents or planning spans, so this says nothing about the other twelve rules.
 - The authors drafted the first labels with a heuristic before people refined them. Exact repeats are easy for a heuristic, which may favor this tool.
 - The counts are over all steps (micro average) and come from this repository's scorer, not the benchmark's `evaluate.py`. The paper averages over domains, so its numbers are not directly comparable.
 
